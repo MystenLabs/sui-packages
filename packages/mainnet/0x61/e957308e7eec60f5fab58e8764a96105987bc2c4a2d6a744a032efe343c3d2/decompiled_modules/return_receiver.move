@@ -1,0 +1,985 @@
+module 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::return_receiver {
+    struct ReturnCctpAuth has drop {
+        dummy_field: bool,
+    }
+
+    struct ReturnReceiver has key {
+        id: 0x2::object::UID,
+        version: u64,
+        entries: 0x2::table::Table<ReturnKey, ReturnEntry>,
+        paused: bool,
+    }
+
+    struct ReturnKey has copy, drop, store {
+        token_id: address,
+        rid: u64,
+    }
+
+    struct ReturnEntry has copy, drop, store {
+        vault: address,
+        eid: u32,
+        opened_ms: u64,
+        status: u8,
+        has_token: bool,
+        token_amount: u64,
+        usdc_expected: u64,
+        ref_sqrt_price: u128,
+        ref_ms: u64,
+        has_usdc: bool,
+        usdc_amount: u64,
+        usdc_type: 0x1::option::Option<0x1::type_name::TypeName>,
+        usdc_deposited: bool,
+    }
+
+    struct PoolKey<phantom T0> has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct OwedKey<phantom T0> has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct CctpTxKey has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct CctpReceive {
+        nonce: u256,
+    }
+
+    struct CctpChecked {
+        token_id: address,
+        rid: u64,
+        vault: address,
+        src_eid: u32,
+        gross: u64,
+        fee: u64,
+        nonce: u256,
+        hook_ok: bool,
+        row_enabled: bool,
+    }
+
+    struct StuckKey<phantom T0> has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct StuckTokenKey<phantom T0> has copy, drop, store {
+        token_id: address,
+        vault: address,
+    }
+
+    struct StuckVaultKey<phantom T0> has copy, drop, store {
+        vault: address,
+    }
+
+    struct StuckTotalKey<phantom T0> has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct ReturnTokenLegReceived has copy, drop {
+        token_id: address,
+        rid: u64,
+        vault: address,
+        amount: u64,
+        usdc_expected: u64,
+        ref_sqrt_price: u128,
+        ref_ms: u64,
+        held: bool,
+    }
+
+    struct ReturnUsdcLegRecorded has copy, drop {
+        token_id: address,
+        rid: u64,
+        vault: address,
+        amount: u64,
+        fee: u64,
+        nonce: u256,
+    }
+
+    struct ReturnUsdcDeposited has copy, drop {
+        token_id: address,
+        rid: u64,
+        amount: u64,
+        held: bool,
+    }
+
+    struct UsdcClaimed has copy, drop {
+        quote: 0x1::ascii::String,
+        amount: u64,
+    }
+
+    struct ReturnCompletedEvent has copy, drop {
+        token_id: address,
+        rid: u64,
+        vault: address,
+        ref_sqrt_price: u128,
+        by_admin: bool,
+    }
+
+    struct ReturnExpired has copy, drop {
+        token_id: address,
+        rid: u64,
+        vault: address,
+        had_token: bool,
+        had_usdc: bool,
+    }
+
+    struct UsdcLegStuck has copy, drop {
+        token_id: address,
+        rid: u64,
+        vault: address,
+        amount: u64,
+        fee: u64,
+        nonce: u256,
+        hook_ok: bool,
+    }
+
+    struct StuckReassigned has copy, drop {
+        token_id: address,
+        from_vault: address,
+        to_vault: address,
+        amount: u64,
+    }
+
+    struct ReturnPaused has copy, drop {
+        paused: bool,
+        by_brake: bool,
+    }
+
+    struct StraySwept has copy, drop {
+        vault: address,
+        tokens: u64,
+        quote: u64,
+    }
+
+    fun new(arg0: &mut 0x2::tx_context::TxContext) : ReturnReceiver {
+        ReturnReceiver{
+            id      : 0x2::object::new(arg0),
+            version : 1,
+            entries : 0x2::table::new<ReturnKey, ReturnEntry>(arg0),
+            paused  : false,
+        }
+    }
+
+    public fun register_composer(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg2: &mut 0x31beaef889b08b9c3b37d19280fc1f8b75bae5b2de2410fc3120f403e9a36dac::endpoint_v2::EndpointV2, arg3: vector<u8>, arg4: &mut 0x2::tx_context::TxContext) : address {
+        0x31beaef889b08b9c3b37d19280fc1f8b75bae5b2de2410fc3120f403e9a36dac::endpoint_v2::register_composer(arg2, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::call_cap(arg1), arg3, arg4)
+    }
+
+    public fun set_composer_info(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg2: &mut 0x31beaef889b08b9c3b37d19280fc1f8b75bae5b2de2410fc3120f403e9a36dac::endpoint_v2::EndpointV2, arg3: vector<u8>) {
+        0x31beaef889b08b9c3b37d19280fc1f8b75bae5b2de2410fc3120f403e9a36dac::endpoint_v2::set_composer_info(arg2, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::call_cap(arg1), arg3);
+    }
+
+    public fun lz_compose<T0, T1>(arg0: &mut ReturnReceiver, arg1: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg2: 0x28de9e8e087a6347001907fb698fdf8ab0467b342229b74b19264067aebc4ae9::call::Call<0x31beaef889b08b9c3b37d19280fc1f8b75bae5b2de2410fc3120f403e9a36dac::lz_compose::LzComposeParam, 0x28de9e8e087a6347001907fb698fdf8ab0467b342229b74b19264067aebc4ae9::call::Void>, arg3: 0x2::transfer::Receiving<0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::compose_transfer::ComposeTransfer<T0>>, arg4: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg5: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg6: &0x2::coin_registry::Currency<T0>, arg7: &0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::registry::BridgeRegistry, arg8: &0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::oft::OFT<T0>, arg9: &0x2::clock::Clock, arg10: &mut 0x2::tx_context::TxContext) {
+        assert_live(arg0);
+        0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::assert_version(arg1);
+        let (v0, v1, v2, _, _, v5) = 0x31beaef889b08b9c3b37d19280fc1f8b75bae5b2de2410fc3120f403e9a36dac::lz_compose::destroy(0x28de9e8e087a6347001907fb698fdf8ab0467b342229b74b19264067aebc4ae9::call::complete_and_destroy<0x31beaef889b08b9c3b37d19280fc1f8b75bae5b2de2410fc3120f403e9a36dac::lz_compose::LzComposeParam>(arg2, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::call_cap(arg1)));
+        let v6 = v5;
+        let v7 = v2;
+        if (0x1::option::is_some<0x2::coin::Coin<0x2::sui::SUI>>(&v6)) {
+            0x2::transfer::public_transfer<0x2::coin::Coin<0x2::sui::SUI>>(0x1::option::destroy_some<0x2::coin::Coin<0x2::sui::SUI>>(v6), 0x2::tx_context::sender(arg10));
+        } else {
+            0x1::option::destroy_none<0x2::coin::Coin<0x2::sui::SUI>>(v6);
+        };
+        0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::registry::assert_canonical<T0>(arg7, arg8);
+        assert!(v0 == 0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::oft::oft_cap_id<T0>(arg8), 4);
+        let (v8, v9, v10) = 0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::compose_transfer::destroy<T0>(0x2::transfer::public_receive<0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::compose_transfer::ComposeTransfer<T0>>(&mut arg0.id, arg3));
+        let v11 = v10;
+        assert!(v8 == v0 && v9 == v1, 4);
+        let v12 = 0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::decode(&v7);
+        assert!(0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::src_eid(&v12) == 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::dst_eid<T0, T1>(arg5), 5);
+        assert!(0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::compose_from(&v12) == 0x245ba36f7a1cc643a2b037450dff1e4399e18069c6545fb5fcaaf37d39d7dc::bytes32::from_address(0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::networks::return_sender_of(0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::networks(arg1), 0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::src_eid(&v12))), 6);
+        let v13 = 0x2::coin::value<T0>(&v11);
+        assert!(0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::amount_ld(&v12) == v13 && v13 > 0, 8);
+        let (v14, v15, v16, v17, v18) = 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::payload::decode_compose_payload(0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::compose_msg(&v12));
+        assert!(v15 == 0x2::object::id_address<0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>>(arg5), 7);
+        let v19 = 0x2::clock::timestamp_ms(arg9);
+        assert!(v18 <= v19 + 600000, 29);
+        let v20 = 0x2::object::id_address<0x2::coin_registry::Currency<T0>>(arg6);
+        let v21 = ReturnKey{
+            token_id : v20,
+            rid      : v14,
+        };
+        if (!0x2::table::contains<ReturnKey, ReturnEntry>(&arg0.entries, v21)) {
+            0x2::table::add<ReturnKey, ReturnEntry>(&mut arg0.entries, v21, new_entry(v15, 0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::src_eid(&v12), v19));
+        };
+        let v22 = 0x2::table::borrow_mut<ReturnKey, ReturnEntry>(&mut arg0.entries, v21);
+        assert!(v22.vault == v15, 7);
+        assert!(!v22.has_token, 9);
+        v22.has_token = true;
+        v22.token_amount = v13;
+        v22.usdc_expected = v16;
+        v22.ref_sqrt_price = v17;
+        v22.ref_ms = v18;
+        let v23 = v22.status == 0;
+        if (v23) {
+            0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::deposit_return<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg5, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg4, v14, 0x2::coin::into_balance<T0>(v11), 0x2::balance::zero<T1>());
+        } else {
+            0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::deposit_reserve<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg5, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg4, 0x2::coin::into_balance<T0>(v11), 0x2::balance::zero<T1>());
+        };
+        0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::report_bridged_out<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg5, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg4, 0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::oft::escrow_value<T0>(arg8), arg9);
+        let v24 = ReturnTokenLegReceived{
+            token_id       : v20,
+            rid            : v14,
+            vault          : v15,
+            amount         : v13,
+            usdc_expected  : v16,
+            ref_sqrt_price : v17,
+            ref_ms         : v18,
+            held           : v23,
+        };
+        0x2::event::emit<ReturnTokenLegReceived>(v24);
+    }
+
+    fun assert_version(arg0: &ReturnReceiver) {
+        assert!(arg0.version == 1, 0);
+    }
+
+    fun add_u64<T0: copy + drop + store>(arg0: &mut 0x2::object::UID, arg1: T0, arg2: u64) {
+        if (!0x2::dynamic_field::exists<T0>(arg0, arg1)) {
+            0x2::dynamic_field::add<T0, u64>(arg0, arg1, 0);
+        };
+        let v0 = 0x2::dynamic_field::borrow_mut<T0, u64>(arg0, arg1);
+        *v0 = *v0 + arg2;
+    }
+
+    fun assert_live(arg0: &ReturnReceiver) {
+        assert_version(arg0);
+        assert!(!arg0.paused, 26);
+    }
+
+    fun begin_complete<T0, T1>(arg0: &mut ReturnReceiver, arg1: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg2: &0x2::coin_registry::Currency<T0>, arg3: u64, arg4: 0x1::option::Option<u128>, arg5: &0x2::clock::Clock) : (u128, bool) {
+        assert_version(arg0);
+        let v0 = 0x2::object::id_address<0x2::coin_registry::Currency<T0>>(arg2);
+        let v1 = ReturnKey{
+            token_id : v0,
+            rid      : arg3,
+        };
+        assert!(0x2::table::contains<ReturnKey, ReturnEntry>(&arg0.entries, v1), 14);
+        let v2 = 0x2::table::borrow_mut<ReturnKey, ReturnEntry>(&mut arg0.entries, v1);
+        assert!(v2.vault == 0x2::object::id_address<0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>>(arg1), 7);
+        assert!(v2.status == 0, 15);
+        let v3 = if (v2.has_token) {
+            if (v2.has_usdc) {
+                v2.usdc_deposited
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v3, 16);
+        v2.status = 1;
+        let v4 = 0x1::option::is_some<u128>(&arg4);
+        let v5 = !v4 && 0x2::clock::timestamp_ms(arg5) > v2.ref_ms + 7200000;
+        let v6 = if (v4) {
+            0x1::option::destroy_some<u128>(arg4)
+        } else {
+            assert!(0x2::clock::timestamp_ms(arg5) <= v2.ref_ms + 86400000, 17);
+            0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::payload::ref_sqrt_price_usdc_per_token(v2.ref_sqrt_price, 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::is_token_first<T0, T1>(arg1))
+        };
+        let v7 = ReturnCompletedEvent{
+            token_id       : v0,
+            rid            : arg3,
+            vault          : v2.vault,
+            ref_sqrt_price : v6,
+            by_admin       : v4,
+        };
+        0x2::event::emit<ReturnCompletedEvent>(v7);
+        (v6, v5)
+    }
+
+    public fun cctp_begin(arg0: &ReturnReceiver, arg1: vector<u8>, arg2: vector<u8>) : (0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::ReceiveMessageTicket<ReturnCctpAuth>, CctpReceive) {
+        assert_version(arg0);
+        let v0 = ReturnCctpAuth{dummy_field: false};
+        let v1 = CctpReceive{nonce: 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::payload::cctp_nonce(&arg1)};
+        (0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::create_receive_message_ticket<ReturnCctpAuth>(v0, arg1, arg2), v1)
+    }
+
+    public fun cctp_check(arg0: &mut ReturnReceiver, arg1: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg2: CctpReceive, arg3: &0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::Receipt, arg4: &0x2::tx_context::TxContext) : CctpChecked {
+        assert_version(arg0);
+        check_inner(arg0, arg1, arg2, arg3, false, arg4)
+    }
+
+    public fun cctp_check_admin(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver, arg2: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg3: CctpReceive, arg4: &0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::Receipt, arg5: &0x2::tx_context::TxContext) : CctpChecked {
+        assert_version(arg1);
+        check_inner(arg1, arg2, arg3, arg4, true, arg5)
+    }
+
+    public fun cctp_destination_caller() : address {
+        let v0 = 0x1::type_name::into_string(0x1::type_name::with_defining_ids<ReturnCctpAuth>());
+        0x2::address::from_bytes(0x2::hash::keccak256(0x1::ascii::as_bytes(&v0)))
+    }
+
+    public fun cctp_record<T0, T1>(arg0: &mut ReturnReceiver, arg1: CctpChecked, arg2: &0xeb14978abfe93a37c5d5bf86a0623b923553a5f0e794daac7724f1e2fdbfb830::handle_receive_message::MintReceipt<T1>, arg3: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg4: &0x2::coin_registry::Currency<T0>, arg5: &0x2::clock::Clock) {
+        assert_live(arg0);
+        let CctpChecked {
+            token_id    : v0,
+            rid         : v1,
+            vault       : v2,
+            src_eid     : v3,
+            gross       : v4,
+            fee         : v5,
+            nonce       : v6,
+            hook_ok     : v7,
+            row_enabled : v8,
+        } = arg1;
+        assert!(v8, 34);
+        assert!(v7, 32);
+        assert!(v3 == 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::dst_eid<T0, T1>(arg3), 5);
+        assert!(v2 == 0x2::object::id_address<0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>>(arg3), 7);
+        assert!(v0 == 0x2::object::id_address<0x2::coin_registry::Currency<T0>>(arg4), 31);
+        let (_, v10, v11, v12) = 0xeb14978abfe93a37c5d5bf86a0623b923553a5f0e794daac7724f1e2fdbfb830::handle_receive_message::get_mint_details<T1>(arg2);
+        assert!(v10 == 0x2::object::id_address<ReturnReceiver>(arg0), 12);
+        let v13 = if (v12 == v5) {
+            if ((v11 as u128) + (v5 as u128) == (v4 as u128)) {
+                v11 > 0
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v13, 13);
+        let v14 = ReturnKey{
+            token_id : v0,
+            rid      : v1,
+        };
+        if (!0x2::table::contains<ReturnKey, ReturnEntry>(&arg0.entries, v14)) {
+            0x2::table::add<ReturnKey, ReturnEntry>(&mut arg0.entries, v14, new_entry(v2, v3, 0x2::clock::timestamp_ms(arg5)));
+        };
+        let v15 = 0x2::table::borrow_mut<ReturnKey, ReturnEntry>(&mut arg0.entries, v14);
+        assert!(v15.vault == v2, 7);
+        assert!(!v15.has_usdc, 9);
+        v15.has_usdc = true;
+        v15.usdc_amount = v11;
+        v15.usdc_type = 0x1::option::some<0x1::type_name::TypeName>(0x1::type_name::with_original_ids<T1>());
+        let v16 = OwedKey<T1>{dummy_field: false};
+        if (!0x2::dynamic_field::exists<OwedKey<T1>>(&arg0.id, v16)) {
+            let v17 = OwedKey<T1>{dummy_field: false};
+            0x2::dynamic_field::add<OwedKey<T1>, u64>(&mut arg0.id, v17, 0);
+        };
+        let v18 = OwedKey<T1>{dummy_field: false};
+        let v19 = 0x2::dynamic_field::borrow_mut<OwedKey<T1>, u64>(&mut arg0.id, v18);
+        *v19 = *v19 + v11;
+        let v20 = ReturnUsdcLegRecorded{
+            token_id : v0,
+            rid      : v1,
+            vault    : v2,
+            amount   : v11,
+            fee      : v5,
+            nonce    : v6,
+        };
+        0x2::event::emit<ReturnUsdcLegRecorded>(v20);
+    }
+
+    public fun cctp_record_stray<T0>(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver, arg2: CctpChecked, arg3: &0xeb14978abfe93a37c5d5bf86a0623b923553a5f0e794daac7724f1e2fdbfb830::handle_receive_message::MintReceipt<T0>) {
+        assert_version(arg1);
+        let CctpChecked {
+            token_id    : v0,
+            rid         : v1,
+            vault       : v2,
+            src_eid     : v3,
+            gross       : v4,
+            fee         : v5,
+            nonce       : v6,
+            hook_ok     : v7,
+            row_enabled : _,
+        } = arg2;
+        let (_, v10, v11, v12) = 0xeb14978abfe93a37c5d5bf86a0623b923553a5f0e794daac7724f1e2fdbfb830::handle_receive_message::get_mint_details<T0>(arg3);
+        assert!(v10 == 0x2::object::id_address<ReturnReceiver>(arg1), 12);
+        let v13 = if (v12 == v5) {
+            if ((v11 as u128) + (v5 as u128) == (v4 as u128)) {
+                v11 > 0
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v13, 13);
+        if (v7) {
+            let v14 = ReturnKey{
+                token_id : v0,
+                rid      : v1,
+            };
+            let v15 = if (!0x2::table::contains<ReturnKey, ReturnEntry>(&arg1.entries, v14)) {
+                true
+            } else {
+                let v16 = 0x2::table::borrow<ReturnKey, ReturnEntry>(&arg1.entries, v14);
+                if (v16.vault != v2) {
+                    true
+                } else if (v16.eid != v3) {
+                    true
+                } else {
+                    v16.has_usdc
+                }
+            };
+            assert!(v15, 28);
+            let v17 = &mut arg1.id;
+            let v18 = StuckVaultKey<T0>{vault: v2};
+            add_u64<StuckVaultKey<T0>>(v17, v18, v11);
+            let v19 = &mut arg1.id;
+            let v20 = StuckTotalKey<T0>{dummy_field: false};
+            add_u64<StuckTotalKey<T0>>(v19, v20, v11);
+            let v21 = &mut arg1.id;
+            let v22 = StuckTokenKey<T0>{
+                token_id : v0,
+                vault    : v2,
+            };
+            add_u64<StuckTokenKey<T0>>(v21, v22, v11);
+        } else {
+            let v23 = &mut arg1.id;
+            let v24 = StuckKey<T0>{dummy_field: false};
+            add_u64<StuckKey<T0>>(v23, v24, v11);
+        };
+        let v25 = UsdcLegStuck{
+            token_id : v0,
+            rid      : v1,
+            vault    : v2,
+            amount   : v11,
+            fee      : v5,
+            nonce    : v6,
+            hook_ok  : v7,
+        };
+        0x2::event::emit<UsdcLegStuck>(v25);
+    }
+
+    public fun cctp_token_messenger_identity() : address {
+        let v0 = 0x1::type_name::into_string(0x1::type_name::with_defining_ids<0xeb14978abfe93a37c5d5bf86a0623b923553a5f0e794daac7724f1e2fdbfb830::message_transmitter_authenticator::MessageTransmitterAuthenticator>());
+        0x2::address::from_bytes(0x2::hash::keccak256(0x1::ascii::as_bytes(&v0)))
+    }
+
+    fun check_inner(arg0: &mut ReturnReceiver, arg1: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg2: CctpReceive, arg3: &0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::Receipt, arg4: bool, arg5: &0x2::tx_context::TxContext) : CctpChecked {
+        0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::assert_version(arg1);
+        let CctpReceive { nonce: v0 } = arg2;
+        assert!(0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::nonce(arg3) == v0 && 0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::caller(arg3) == cctp_destination_caller(), 10);
+        assert!(0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::recipient(arg3) == cctp_token_messenger_identity(), 23);
+        let v1 = 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::networks(arg1);
+        let v2 = 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::networks::eid_of_domain(v1, 0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::source_domain(arg3));
+        assert!(0x1::option::is_some<u32>(&v2), 11);
+        let (v3, v4, v5, v6) = 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::networks::return_source_of_domain_any(v1, 0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::source_domain(arg3));
+        assert!(v6 || arg4, 34);
+        assert!(0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::sender(arg3) == v4, 24);
+        let v7 = *0x2::tx_context::digest(arg5);
+        let v8 = CctpTxKey{dummy_field: false};
+        if (0x2::dynamic_field::exists<CctpTxKey>(&arg0.id, v8)) {
+            let v9 = CctpTxKey{dummy_field: false};
+            let v10 = 0x2::dynamic_field::borrow_mut<CctpTxKey, vector<u8>>(&mut arg0.id, v9);
+            assert!(*v10 != v7, 25);
+            *v10 = v7;
+        } else {
+            let v11 = CctpTxKey{dummy_field: false};
+            0x2::dynamic_field::add<CctpTxKey, vector<u8>>(&mut arg0.id, v11, v7);
+        };
+        let (v12, v13, v14, v15, v16) = 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::payload::decode_burn_body(0x16bcfcfc465f96281663a344641c017de84529370e11aa3879d0dce43ad6db87::receive_message::message_body(arg3));
+        let v17 = v16;
+        assert!(v12 == 0x2::object::id_address<ReturnReceiver>(arg0), 12);
+        assert!(v14 == v5, 6);
+        let v18 = if (v13 > 0) {
+            if (v13 <= 18446744073709551615) {
+                v15 < v13
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v18, 8);
+        let v19 = 0x1::vector::length<u8>(&v17) == 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::payload::hook_data_len();
+        let (v20, v21, v22) = if (v19) {
+            0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::payload::decode_hook_data(&v17)
+        } else {
+            (@0x0, 0, @0x0)
+        };
+        CctpChecked{
+            token_id    : v20,
+            rid         : v21,
+            vault       : v22,
+            src_eid     : v3,
+            gross       : (v13 as u64),
+            fee         : (v15 as u64),
+            nonce       : v0,
+            hook_ok     : v19,
+            row_enabled : v6,
+        }
+    }
+
+    public fun claim_usdc<T0>(arg0: &mut ReturnReceiver, arg1: 0x2::transfer::Receiving<0x2::coin::Coin<T0>>) {
+        assert_version(arg0);
+        let v0 = 0x2::transfer::public_receive<0x2::coin::Coin<T0>>(&mut arg0.id, arg1);
+        let v1 = PoolKey<T0>{dummy_field: false};
+        if (!0x2::dynamic_field::exists<PoolKey<T0>>(&arg0.id, v1)) {
+            let v2 = PoolKey<T0>{dummy_field: false};
+            0x2::dynamic_field::add<PoolKey<T0>, 0x2::balance::Balance<T0>>(&mut arg0.id, v2, 0x2::balance::zero<T0>());
+        };
+        let v3 = PoolKey<T0>{dummy_field: false};
+        0x2::balance::join<T0>(0x2::dynamic_field::borrow_mut<PoolKey<T0>, 0x2::balance::Balance<T0>>(&mut arg0.id, v3), 0x2::coin::into_balance<T0>(v0));
+        let v4 = UsdcClaimed{
+            quote  : 0x1::type_name::into_string(0x1::type_name::with_original_ids<T0>()),
+            amount : 0x2::coin::value<T0>(&v0),
+        };
+        0x2::event::emit<UsdcClaimed>(v4);
+    }
+
+    public fun complete_return_admin_quote_first<T0, T1>(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver, arg2: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg3: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg4: &0x2::coin_registry::Currency<T0>, arg5: &0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::config::GlobalConfig, arg6: &mut 0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::pool::Pool<T1, T0>, arg7: u64, arg8: u128, arg9: &0x2::clock::Clock) {
+        0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::assert_checkpoint_spot<T0, T1>(arg3, 0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::pool::current_sqrt_price<T1, T0>(arg6), arg9);
+        let (v0, _) = begin_complete<T0, T1>(arg1, arg3, arg4, arg7, 0x1::option::some<u128>(arg8), arg9);
+        0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::complete_return_quote_first<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg3, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg2, arg5, arg6, arg7, v0, arg9);
+    }
+
+    public fun complete_return_admin_token_first<T0, T1>(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver, arg2: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg3: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg4: &0x2::coin_registry::Currency<T0>, arg5: &0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::config::GlobalConfig, arg6: &mut 0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::pool::Pool<T0, T1>, arg7: u64, arg8: u128, arg9: &0x2::clock::Clock) {
+        0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::assert_checkpoint_spot<T0, T1>(arg3, 0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::pool::current_sqrt_price<T0, T1>(arg6), arg9);
+        let (v0, _) = begin_complete<T0, T1>(arg1, arg3, arg4, arg7, 0x1::option::some<u128>(arg8), arg9);
+        0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::complete_return_token_first<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg3, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg2, arg5, arg6, arg7, v0, arg9);
+    }
+
+    public fun complete_return_quote_first<T0, T1>(arg0: &mut ReturnReceiver, arg1: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg2: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg3: &0x2::coin_registry::Currency<T0>, arg4: &0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::config::GlobalConfig, arg5: &mut 0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::pool::Pool<T1, T0>, arg6: u64, arg7: &0x2::clock::Clock) {
+        assert_live(arg0);
+        let (v0, v1) = begin_complete<T0, T1>(arg0, arg2, arg3, arg6, 0x1::option::none<u128>(), arg7);
+        if (v1) {
+            0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::assert_checkpoint_spot<T0, T1>(arg2, 0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::pool::current_sqrt_price<T1, T0>(arg5), arg7);
+        };
+        0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::complete_return_quote_first<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg2, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg1, arg4, arg5, arg6, v0, arg7);
+    }
+
+    public fun complete_return_token_first<T0, T1>(arg0: &mut ReturnReceiver, arg1: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg2: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg3: &0x2::coin_registry::Currency<T0>, arg4: &0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::config::GlobalConfig, arg5: &mut 0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::pool::Pool<T0, T1>, arg6: u64, arg7: &0x2::clock::Clock) {
+        assert_live(arg0);
+        let (v0, v1) = begin_complete<T0, T1>(arg0, arg2, arg3, arg6, 0x1::option::none<u128>(), arg7);
+        if (v1) {
+            0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::assert_checkpoint_spot<T0, T1>(arg2, 0x1eabed72c53feb3805120a081dc15963c204dc8d091542592abaf7a35689b2fb::pool::current_sqrt_price<T0, T1>(arg5), arg7);
+        };
+        0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::complete_return_token_first<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg2, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg1, arg4, arg5, arg6, v0, arg7);
+    }
+
+    public fun composer(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig) : address {
+        0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::lz_sender(arg0)
+    }
+
+    public fun deposit_usdc<T0, T1>(arg0: &mut ReturnReceiver, arg1: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg2: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg3: &0x2::coin_registry::Currency<T0>, arg4: u64) {
+        assert_live(arg0);
+        deposit_usdc_inner<T0, T1>(arg0, arg1, arg2, arg3, arg4);
+    }
+
+    public fun deposit_usdc_admin<T0, T1>(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver, arg2: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg3: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg4: &0x2::coin_registry::Currency<T0>, arg5: u64) {
+        assert_version(arg1);
+        deposit_usdc_inner<T0, T1>(arg1, arg2, arg3, arg4, arg5);
+    }
+
+    fun deposit_usdc_inner<T0, T1>(arg0: &mut ReturnReceiver, arg1: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg2: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg3: &0x2::coin_registry::Currency<T0>, arg4: u64) {
+        let v0 = 0x2::object::id_address<0x2::coin_registry::Currency<T0>>(arg3);
+        let v1 = ReturnKey{
+            token_id : v0,
+            rid      : arg4,
+        };
+        assert!(0x2::table::contains<ReturnKey, ReturnEntry>(&arg0.entries, v1), 14);
+        let v2 = *0x2::table::borrow<ReturnKey, ReturnEntry>(&arg0.entries, v1);
+        assert!(v2.vault == 0x2::object::id_address<0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>>(arg2), 7);
+        assert!(v2.has_usdc, 19);
+        assert!(!v2.usdc_deposited, 20);
+        assert!(v2.usdc_type == 0x1::option::some<0x1::type_name::TypeName>(0x1::type_name::with_original_ids<T1>()), 21);
+        assert!(usdc_claimed<T1>(arg0) >= v2.usdc_amount, 22);
+        let v3 = PoolKey<T1>{dummy_field: false};
+        0x2::table::borrow_mut<ReturnKey, ReturnEntry>(&mut arg0.entries, v1).usdc_deposited = true;
+        let v4 = OwedKey<T1>{dummy_field: false};
+        let v5 = 0x2::dynamic_field::borrow_mut<OwedKey<T1>, u64>(&mut arg0.id, v4);
+        *v5 = *v5 - v2.usdc_amount;
+        let v6 = v2.status == 0;
+        if (v6) {
+            0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::deposit_return<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg2, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg1, arg4, 0x2::balance::zero<T0>(), 0x2::balance::split<T1>(0x2::dynamic_field::borrow_mut<PoolKey<T1>, 0x2::balance::Balance<T1>>(&mut arg0.id, v3), v2.usdc_amount));
+        } else {
+            0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::deposit_reserve<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg2, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg1, 0x2::balance::zero<T0>(), 0x2::balance::split<T1>(0x2::dynamic_field::borrow_mut<PoolKey<T1>, 0x2::balance::Balance<T1>>(&mut arg0.id, v3), v2.usdc_amount));
+        };
+        let v7 = ReturnUsdcDeposited{
+            token_id : v0,
+            rid      : arg4,
+            amount   : v2.usdc_amount,
+            held     : v6,
+        };
+        0x2::event::emit<ReturnUsdcDeposited>(v7);
+    }
+
+    public fun entry(arg0: &ReturnReceiver, arg1: address, arg2: u64) : 0x1::option::Option<ReturnEntry> {
+        let v0 = ReturnKey{
+            token_id : arg1,
+            rid      : arg2,
+        };
+        if (0x2::table::contains<ReturnKey, ReturnEntry>(&arg0.entries, v0)) {
+            0x1::option::some<ReturnEntry>(*0x2::table::borrow<ReturnKey, ReturnEntry>(&arg0.entries, v0))
+        } else {
+            0x1::option::none<ReturnEntry>()
+        }
+    }
+
+    public fun entry_eid(arg0: &ReturnEntry) : u32 {
+        arg0.eid
+    }
+
+    public fun entry_opened_ms(arg0: &ReturnEntry) : u64 {
+        arg0.opened_ms
+    }
+
+    public fun entry_ref(arg0: &ReturnEntry) : (u128, u64, u64) {
+        (arg0.ref_sqrt_price, arg0.ref_ms, arg0.usdc_expected)
+    }
+
+    public fun entry_status(arg0: &ReturnEntry) : u8 {
+        arg0.status
+    }
+
+    public fun entry_token(arg0: &ReturnEntry) : (bool, u64) {
+        (arg0.has_token, arg0.token_amount)
+    }
+
+    public fun entry_usdc(arg0: &ReturnEntry) : (bool, u64, bool) {
+        (arg0.has_usdc, arg0.usdc_amount, arg0.usdc_deposited)
+    }
+
+    public fun entry_vault(arg0: &ReturnEntry) : address {
+        arg0.vault
+    }
+
+    fun expire_inner<T0, T1>(arg0: &mut ReturnReceiver, arg1: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg2: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg3: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg4: &0x2::coin_registry::Currency<T0>, arg5: u64, arg6: bool, arg7: &0x2::clock::Clock) {
+        0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::assert_version(arg1);
+        let v0 = 0x2::object::id_address<0x2::coin_registry::Currency<T0>>(arg4);
+        let v1 = ReturnKey{
+            token_id : v0,
+            rid      : arg5,
+        };
+        assert!(0x2::table::contains<ReturnKey, ReturnEntry>(&arg0.entries, v1), 14);
+        let v2 = 0x2::table::borrow_mut<ReturnKey, ReturnEntry>(&mut arg0.entries, v1);
+        assert!(v2.vault == 0x2::object::id_address<0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>>(arg3), 7);
+        assert!(v2.status == 0, 15);
+        let v3 = 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::networks::borrow(0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::networks(arg1), v2.eid);
+        assert!(0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::networks::is_enabled(v3), 34);
+        let v4 = 0x2::clock::timestamp_ms(arg7);
+        assert!(v4 >= v2.opened_ms + 604800000, 18);
+        assert!(!arg6 || v4 >= 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::networks::enabled_at_ms(v3) + 172800000, 18);
+        let v5 = v2.has_token && v2.has_usdc;
+        assert!(!v5 || v4 > v2.ref_ms + 86400000, 33);
+        v2.status = 2;
+        let v6 = 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::pending_return<T0, T1>(arg3, arg5);
+        if (0x1::option::is_some<vector<u64>>(&v6)) {
+            0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::abandon_return<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg3, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg2, arg5);
+        };
+        let v7 = ReturnExpired{
+            token_id  : v0,
+            rid       : arg5,
+            vault     : 0x2::object::id_address<0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>>(arg3),
+            had_token : v2.has_token,
+            had_usdc  : v2.has_usdc,
+        };
+        0x2::event::emit<ReturnExpired>(v7);
+    }
+
+    public fun expire_return<T0, T1>(arg0: &mut ReturnReceiver, arg1: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg2: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg3: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg4: &0x2::coin_registry::Currency<T0>, arg5: u64, arg6: &0x2::clock::Clock) {
+        assert_live(arg0);
+        expire_inner<T0, T1>(arg0, arg1, arg2, arg3, arg4, arg5, true, arg6);
+    }
+
+    public fun expire_return_admin<T0, T1>(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver, arg2: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg3: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg4: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg5: &0x2::coin_registry::Currency<T0>, arg6: u64, arg7: &0x2::clock::Clock) {
+        assert_version(arg1);
+        expire_inner<T0, T1>(arg1, arg2, arg3, arg4, arg5, arg6, false, arg7);
+    }
+
+    fun get_u64<T0: copy + drop + store>(arg0: &0x2::object::UID, arg1: T0) : u64 {
+        if (0x2::dynamic_field::exists<T0>(arg0, arg1)) {
+            *0x2::dynamic_field::borrow<T0, u64>(arg0, arg1)
+        } else {
+            0
+        }
+    }
+
+    fun init(arg0: &mut 0x2::tx_context::TxContext) {
+        0x2::transfer::share_object<ReturnReceiver>(new(arg0));
+    }
+
+    public fun is_paused(arg0: &ReturnReceiver) : bool {
+        arg0.paused
+    }
+
+    public fun lz_compose_stray<T0, T1>(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver, arg2: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg3: 0x28de9e8e087a6347001907fb698fdf8ab0467b342229b74b19264067aebc4ae9::call::Call<0x31beaef889b08b9c3b37d19280fc1f8b75bae5b2de2410fc3120f403e9a36dac::lz_compose::LzComposeParam, 0x28de9e8e087a6347001907fb698fdf8ab0467b342229b74b19264067aebc4ae9::call::Void>, arg4: 0x2::transfer::Receiving<0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::compose_transfer::ComposeTransfer<T0>>, arg5: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg6: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg7: &0x2::coin_registry::Currency<T0>, arg8: &0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::registry::BridgeRegistry, arg9: &0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::oft::OFT<T0>, arg10: &0x2::clock::Clock, arg11: &mut 0x2::tx_context::TxContext) {
+        assert_version(arg1);
+        0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::assert_version(arg2);
+        let (v0, v1, v2, _, _, v5) = 0x31beaef889b08b9c3b37d19280fc1f8b75bae5b2de2410fc3120f403e9a36dac::lz_compose::destroy(0x28de9e8e087a6347001907fb698fdf8ab0467b342229b74b19264067aebc4ae9::call::complete_and_destroy<0x31beaef889b08b9c3b37d19280fc1f8b75bae5b2de2410fc3120f403e9a36dac::lz_compose::LzComposeParam>(arg3, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::call_cap(arg2)));
+        let v6 = v5;
+        let v7 = v2;
+        if (0x1::option::is_some<0x2::coin::Coin<0x2::sui::SUI>>(&v6)) {
+            0x2::transfer::public_transfer<0x2::coin::Coin<0x2::sui::SUI>>(0x1::option::destroy_some<0x2::coin::Coin<0x2::sui::SUI>>(v6), 0x2::tx_context::sender(arg11));
+        } else {
+            0x1::option::destroy_none<0x2::coin::Coin<0x2::sui::SUI>>(v6);
+        };
+        0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::registry::assert_canonical<T0>(arg8, arg9);
+        assert!(v0 == 0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::oft::oft_cap_id<T0>(arg9), 4);
+        let (v8, v9, v10) = 0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::compose_transfer::destroy<T0>(0x2::transfer::public_receive<0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::compose_transfer::ComposeTransfer<T0>>(&mut arg1.id, arg4));
+        let v11 = v10;
+        assert!(v8 == v0 && v9 == v1, 4);
+        let v12 = 0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::decode(&v7);
+        let v13 = if (0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::src_eid(&v12) == 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::dst_eid<T0, T1>(arg6)) {
+            if (0x2::coin::value<T0>(&v11) > 0) {
+                if (0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::amount_ld(&v12) == 0x2::coin::value<T0>(&v11)) {
+                    let v14 = 0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::compose_from(&v12);
+                    if (0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::networks::is_return_source_any(0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::networks(arg2), 0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::src_eid(&v12), 0x245ba36f7a1cc643a2b037450dff1e4399e18069c6545fb5fcaaf37d39d7dc::bytes32::to_address(&v14))) {
+                        if (0x1::vector::length<u8>(0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::compose_msg(&v12)) == 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::payload::compose_payload_len()) {
+                            let (v15, v16, _, _, v19) = 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::payload::decode_compose_payload(0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_compose_msg_codec::compose_msg(&v12));
+                            let v20 = ReturnKey{
+                                token_id : 0x2::object::id_address<0x2::coin_registry::Currency<T0>>(arg7),
+                                rid      : v15,
+                            };
+                            if (v16 == 0x2::object::id_address<0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>>(arg6)) {
+                                if (v19 <= 0x2::clock::timestamp_ms(arg10) + 600000) {
+                                    if (!0x2::table::contains<ReturnKey, ReturnEntry>(&arg1.entries, v20)) {
+                                        true
+                                    } else {
+                                        let v21 = 0x2::table::borrow<ReturnKey, ReturnEntry>(&arg1.entries, v20);
+                                        v21.vault == v16 && !v21.has_token
+                                    }
+                                } else {
+                                    false
+                                }
+                            } else {
+                                false
+                            }
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(!v13, 28);
+        0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::deposit_reserve<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg6, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg5, 0x2::coin::into_balance<T0>(v11), 0x2::balance::zero<T1>());
+        0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::report_bridged_out<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg6, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg5, 0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::oft::escrow_value<T0>(arg9), arg10);
+        let v22 = StraySwept{
+            vault  : 0x2::object::id_address<0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>>(arg6),
+            tokens : 0x2::coin::value<T0>(&v11),
+            quote  : 0,
+        };
+        0x2::event::emit<StraySwept>(v22);
+    }
+
+    public fun migrate_version(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver) {
+        assert!(arg1.version < 1, 0);
+        arg1.version = 1;
+    }
+
+    fun new_entry(arg0: address, arg1: u32, arg2: u64) : ReturnEntry {
+        ReturnEntry{
+            vault          : arg0,
+            eid            : arg1,
+            opened_ms      : arg2,
+            status         : 0,
+            has_token      : false,
+            token_amount   : 0,
+            usdc_expected  : 0,
+            ref_sqrt_price : 0,
+            ref_ms         : 0,
+            has_usdc       : false,
+            usdc_amount    : 0,
+            usdc_type      : 0x1::option::none<0x1::type_name::TypeName>(),
+            usdc_deposited : false,
+        }
+    }
+
+    public fun pause_by_brake(arg0: &mut ReturnReceiver, arg1: &0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::registry::BridgeRegistry, arg2: &0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::registry::BrakeCap) {
+        assert!(0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::registry::is_brake_cap(arg1, 0x2::object::id_address<0xf51cce3f12d3488faecb79a282f4d782d9888ad4dd3829184435e305865b8c31::registry::BrakeCap>(arg2)), 27);
+        arg0.paused = true;
+        let v0 = ReturnPaused{
+            paused   : true,
+            by_brake : true,
+        };
+        0x2::event::emit<ReturnPaused>(v0);
+    }
+
+    public fun reassign_stuck<T0, T1>(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver, arg2: &0x2::coin_registry::Currency<T0>, arg3: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg4: address) {
+        assert_version(arg1);
+        let v0 = 0x2::object::id_address<0x2::coin_registry::Currency<T0>>(arg2);
+        let v1 = 0x2::object::id_address<0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>>(arg3);
+        assert!(arg4 != v1, 30);
+        let v2 = StuckTokenKey<T1>{
+            token_id : v0,
+            vault    : arg4,
+        };
+        let v3 = get_u64<StuckTokenKey<T1>>(&arg1.id, v2);
+        assert!(v3 > 0, 30);
+        let v4 = &mut arg1.id;
+        let v5 = StuckTokenKey<T1>{
+            token_id : v0,
+            vault    : arg4,
+        };
+        sub_u64<StuckTokenKey<T1>>(v4, v5, v3);
+        let v6 = &mut arg1.id;
+        let v7 = StuckVaultKey<T1>{vault: arg4};
+        sub_u64<StuckVaultKey<T1>>(v6, v7, v3);
+        let v8 = &mut arg1.id;
+        let v9 = StuckTokenKey<T1>{
+            token_id : v0,
+            vault    : v1,
+        };
+        add_u64<StuckTokenKey<T1>>(v8, v9, v3);
+        let v10 = &mut arg1.id;
+        let v11 = StuckVaultKey<T1>{vault: v1};
+        add_u64<StuckVaultKey<T1>>(v10, v11, v3);
+        let v12 = StuckReassigned{
+            token_id   : v0,
+            from_vault : arg4,
+            to_vault   : v1,
+            amount     : v3,
+        };
+        0x2::event::emit<StuckReassigned>(v12);
+    }
+
+    public fun reenable_grace_ms() : u64 {
+        172800000
+    }
+
+    public fun ref_max_age_ms() : u64 {
+        86400000
+    }
+
+    public fun return_timeout_ms() : u64 {
+        604800000
+    }
+
+    public fun set_deposit_address(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &ReturnReceiver, arg2: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherConfig, arg3: &mut 0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_composer_manager::OFTComposerManager) {
+        assert_version(arg1);
+        0xdcedfbd5aa43274ada0a8416766cc18718b5ee8be151ad5ed43ff941343395d9::oft_composer_manager::set_deposit_address(arg3, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::call_cap(arg2), 0x2::object::id_address<ReturnReceiver>(arg1));
+    }
+
+    public fun set_paused(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver, arg2: bool) {
+        arg1.paused = arg2;
+        let v0 = ReturnPaused{
+            paused   : arg2,
+            by_brake : false,
+        };
+        0x2::event::emit<ReturnPaused>(v0);
+    }
+
+    public fun status_completed() : u8 {
+        1
+    }
+
+    public fun status_expired() : u8 {
+        2
+    }
+
+    public fun status_open() : u8 {
+        0
+    }
+
+    fun sub_u64<T0: copy + drop + store>(arg0: &mut 0x2::object::UID, arg1: T0, arg2: u64) {
+        if (arg2 == 0) {
+            return
+        };
+        let v0 = 0x2::dynamic_field::borrow_mut<T0, u64>(arg0, arg1);
+        *v0 = *v0 - arg2;
+    }
+
+    public fun sweep_usdc<T0, T1>(arg0: &0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::DispatcherAdminCap, arg1: &mut ReturnReceiver, arg2: &0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::config::Config, arg3: &mut 0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>, arg4: address) {
+        assert_version(arg1);
+        let v0 = 0x2::object::id_address<0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::MultichainVault<T0, T1>>(arg3);
+        let v1 = usdc_claimed<T1>(arg1);
+        let v2 = usdc_owed<T1>(arg1);
+        let v3 = if (v1 > v2) {
+            v1 - v2
+        } else {
+            0
+        };
+        let v4 = StuckTotalKey<T1>{dummy_field: false};
+        let v5 = get_u64<StuckTotalKey<T1>>(&arg1.id, v4);
+        let v6 = StuckTokenKey<T1>{
+            token_id : arg4,
+            vault    : v0,
+        };
+        let v7 = get_u64<StuckTokenKey<T1>>(&arg1.id, v6);
+        let v8 = if (v3 > v5) {
+            v3 - v5
+        } else {
+            0
+        };
+        let v9 = v5 - v7;
+        let v10 = if (v3 > v9) {
+            v3 - v9
+        } else {
+            0
+        };
+        let v11 = 0x1::u64::min(v7, v10);
+        let v12 = v8 + v11;
+        assert!(v12 > 0, 30);
+        let v13 = &mut arg1.id;
+        let v14 = StuckTokenKey<T1>{
+            token_id : arg4,
+            vault    : v0,
+        };
+        sub_u64<StuckTokenKey<T1>>(v13, v14, v11);
+        let v15 = &mut arg1.id;
+        let v16 = StuckVaultKey<T1>{vault: v0};
+        sub_u64<StuckVaultKey<T1>>(v15, v16, v11);
+        let v17 = &mut arg1.id;
+        let v18 = StuckTotalKey<T1>{dummy_field: false};
+        sub_u64<StuckTotalKey<T1>>(v17, v18, v11);
+        let v19 = StuckKey<T1>{dummy_field: false};
+        let v20 = &mut arg1.id;
+        let v21 = StuckKey<T1>{dummy_field: false};
+        sub_u64<StuckKey<T1>>(v20, v21, 0x1::u64::min(get_u64<StuckKey<T1>>(&arg1.id, v19), v8));
+        let v22 = PoolKey<T1>{dummy_field: false};
+        0x71a6e15e507a83d5cffe108bf6379a28181c989effebaea11b88ab6b5fe96ca6::mvault::deposit_reserve<T0, T1, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::MigrationAuth>(arg3, 0x61e957308e7eec60f5fab58e8764a96105987bc2c4a2d6a744a032efe343c3d2::dispatch::migration_auth(), arg2, 0x2::balance::zero<T0>(), 0x2::balance::split<T1>(0x2::dynamic_field::borrow_mut<PoolKey<T1>, 0x2::balance::Balance<T1>>(&mut arg1.id, v22), v12));
+        let v23 = StraySwept{
+            vault  : v0,
+            tokens : 0,
+            quote  : v12,
+        };
+        0x2::event::emit<StraySwept>(v23);
+    }
+
+    public fun usdc_claimed<T0>(arg0: &ReturnReceiver) : u64 {
+        let v0 = PoolKey<T0>{dummy_field: false};
+        if (!0x2::dynamic_field::exists<PoolKey<T0>>(&arg0.id, v0)) {
+            return 0
+        };
+        let v1 = PoolKey<T0>{dummy_field: false};
+        0x2::balance::value<T0>(0x2::dynamic_field::borrow<PoolKey<T0>, 0x2::balance::Balance<T0>>(&arg0.id, v1))
+    }
+
+    public fun usdc_owed<T0>(arg0: &ReturnReceiver) : u64 {
+        let v0 = OwedKey<T0>{dummy_field: false};
+        if (!0x2::dynamic_field::exists<OwedKey<T0>>(&arg0.id, v0)) {
+            return 0
+        };
+        let v1 = OwedKey<T0>{dummy_field: false};
+        *0x2::dynamic_field::borrow<OwedKey<T0>, u64>(&arg0.id, v1)
+    }
+
+    public fun usdc_stuck<T0>(arg0: &ReturnReceiver) : u64 {
+        let v0 = StuckKey<T0>{dummy_field: false};
+        let v1 = StuckTotalKey<T0>{dummy_field: false};
+        get_u64<StuckKey<T0>>(&arg0.id, v0) + get_u64<StuckTotalKey<T0>>(&arg0.id, v1)
+    }
+
+    public fun usdc_stuck_by_token<T0>(arg0: &ReturnReceiver, arg1: address, arg2: address) : u64 {
+        let v0 = StuckTokenKey<T0>{
+            token_id : arg1,
+            vault    : arg2,
+        };
+        get_u64<StuckTokenKey<T0>>(&arg0.id, v0)
+    }
+
+    public fun usdc_stuck_for<T0>(arg0: &ReturnReceiver, arg1: address) : u64 {
+        let v0 = StuckVaultKey<T0>{vault: arg1};
+        get_u64<StuckVaultKey<T0>>(&arg0.id, v0)
+    }
+
+    public fun version(arg0: &ReturnReceiver) : u64 {
+        arg0.version
+    }
+
+    // decompiled from Move bytecode v7
+}
+
