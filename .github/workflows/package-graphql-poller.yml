@@ -18,17 +18,30 @@ env:
 
 jobs:
   package-graphql-poller:
-    runs-on: ubuntu-ghcloud
+    runs-on: ubuntu-latest
     concurrency:
       group: sui-packages
       cancel-in-progress: false
-    timeout-minutes: 30 
+    timeout-minutes: 45
     steps:
       - name: Checkout sui-packages-code
+        id: checkout-sui-packages-code
         uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # pin to v5
         with:
           repository: MystenLabs/sui-packages-code
           path: sui-packages-code
+
+      - name: Cache sui-packages-graphql-poller binary
+        id: poller-cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # pin@v4.2.3
+        with:
+          path: sui-packages-code/sui-package-utils/target/debug/sui-packages-graphql-poller
+          key: ${{ runner.os }}-x86_64-sui-packages-graphql-poller-${{ steps.checkout-sui-packages-code.outputs.commit }}
+
+      - name: Build sui-packages-graphql-poller (on cache miss)
+        if: steps.poller-cache.outputs.cache-hit != 'true'
+        working-directory: sui-packages-code/sui-package-utils
+        run: cargo build --bin sui-packages-graphql-poller
 
       - name: Download dependencies
         run: |
@@ -50,7 +63,7 @@ jobs:
           SUI_PACKAGES_CODE_ROOT="$(pwd)/sui-packages-code"
           MAX_CHECKPOINT_BEFORE="$(jq -r .max_checkpoint_seen "${OLDDIR}/inputs/${ACTION_HELPER_JSON}")"
           cd "$SUI_PACKAGES_CODE_ROOT/$APP_DIR_PACKAGE_GRAPHQL_POLLER"
-          cargo run --bin sui-packages-graphql-poller -- \
+          ./target/debug/sui-packages-graphql-poller \
             --move-decompiler-path "${OLDDIR}/inputs/${PACKAGE_GRAPHQL_POLLER_MOVE_DECOMPILER_BIN}" \
             --initial-checkpoint "${MAX_CHECKPOINT_BEFORE}" \
             --packages-dir "${OLDDIR}/outputs/${NEW_SUI_PACKAGES_DIR}" \
