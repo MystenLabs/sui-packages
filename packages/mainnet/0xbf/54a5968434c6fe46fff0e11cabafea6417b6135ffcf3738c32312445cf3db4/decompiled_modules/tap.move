@@ -1,0 +1,505 @@
+module 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::tap {
+    struct TapRequest<phantom T0> has key {
+        id: 0x2::object::UID,
+        registry_id: 0x2::object::ID,
+        exchange_id: 0x2::object::ID,
+        grid_id: 0x2::object::ID,
+        account_id: 0x2::object::ID,
+        owner: address,
+        requester: address,
+        via_delegate: bool,
+        slot_start_ms: u64,
+        band: u64,
+        band_lo_wad: u128,
+        band_hi_wad: u128,
+        geometry_version: u64,
+        policy_version: u64,
+        stake: u64,
+        requested_ms: u64,
+        accept_by_ms: u64,
+        timing: 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Timing,
+        escrow: 0x2::balance::Balance<T0>,
+        permit: 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::PendingPermit,
+    }
+
+    struct Quote has copy, drop {
+        pricer_version: u64,
+        p_fill_ppm: u64,
+        edge_ppm: u64,
+        mult_bps: u64,
+        sheet_mult_bps: u64,
+        leaf_index: u64,
+        proof: vector<vector<u8>>,
+    }
+
+    public fun accept<T0>(arg0: &mut 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::TapRegistry<T0>, arg1: &mut 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Grid<T0>, arg2: &mut 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::SlotBook, arg3: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>, arg4: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::Config, arg5: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>, arg6: TapRequest<T0>, arg7: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::Frame, arg8: &0x2e48a9b056269c57edb4ca6c3824c472adce121226fab12910245dd73db2ff08::ext::FinishedReserveCheck, arg9: Quote, arg10: &0x2::clock::Clock, arg11: &0x2::tx_context::TxContext) : u8 {
+        let v0 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::ledger::bind<T0>(arg0, arg4, arg3);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::assert_registry<T0>(arg1, arg0);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::assert_grid(arg2, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::id<T0>(arg1));
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::assert_keeper<T0>(arg0, 0x2::tx_context::sender(arg11));
+        assert_request<T0>(&arg6, arg0, arg1, arg3, arg5);
+        assert!(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::slot_start_ms(arg2) == arg6.slot_start_ms, 13838999782994739229);
+        let v1 = 0x2::clock::timestamp_ms(arg10);
+        assert!(v1 <= arg6.accept_by_ms, 13836747991769939981);
+        let v2 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::policy(arg2);
+        let v3 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::policy<T0>(arg1);
+        let v4 = if (arg6.policy_version != 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::policy_version(&v3)) {
+            true
+        } else if (arg6.policy_version != 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::policy_version(&v2)) {
+            true
+        } else {
+            let v5 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::geometry(arg2);
+            if (arg6.geometry_version != 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::geometry_version(&v5)) {
+                true
+            } else {
+                !0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::is_open_state(arg2)
+            }
+        };
+        if (v4) {
+            refund<T0>(&v0, arg4, arg3, arg5, arg6, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::geometry_changed());
+            return 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::geometry_changed()
+        };
+        if (paused_now<T0>(arg0, arg1, arg4, v1)) {
+            refund<T0>(&v0, arg4, arg3, arg5, arg6, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::paused());
+            return 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::paused()
+        };
+        let v6 = arg6.timing;
+        let v7 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::payload_ts_ms(arg7);
+        let v8 = if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::state_id(arg7) == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::lazer_state_id(&v2)) {
+            if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::feed_id(arg7) == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::feed_id(&v2)) {
+                if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::channel_ms(arg7) == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::channel_ms(&v2)) {
+                    if (v7 >= arg6.requested_ms + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::delay_ms(&v6)) {
+                        if (v7 < arg6.requested_ms + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::delay_ms(&v6) + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::fill_window_ms(&v6)) {
+                            if (v7 <= v1) {
+                                if (v1 <= v7 + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::max_tick_age_ms(&v6)) {
+                                    if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::feed_ts_ms(arg7) <= v7) {
+                                        if (v7 - 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::feed_ts_ms(arg7) <= 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::max_carry_ms(&v6)) {
+                                            0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::publishers(arg7) >= 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::min_publishers(&v2)
+                                        } else {
+                                            false
+                                        }
+                                    } else {
+                                        false
+                                    }
+                                } else {
+                                    false
+                                }
+                            } else {
+                                false
+                            }
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v8, 13837311066277675025);
+        let v9 = arg6.requested_ms - arg6.requested_ms % 1000;
+        let v10 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::sheet_root<T0>(arg1, v9);
+        assert!(0x1::option::is_some<0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::SheetRoot>(&v10), 13837592562729353235);
+        let v11 = 0x1::option::destroy_some<0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::SheetRoot>(v10);
+        assert!(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::root_posted_ms(&v11) <= arg6.requested_ms + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::root_post_ms(&v6), 13837592571319287827);
+        let v12 = if (arg9.sheet_mult_bps > 0) {
+            let v13 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::root_hash(&v11);
+            0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::sheet::verify(&v13, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::root_n_leaves(&v11), arg9.leaf_index, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::sheet::leaf(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::id<T0>(arg1), v9, arg6.slot_start_ms, arg6.band, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::sheet::status_offered(), (arg9.sheet_mult_bps as u32)), &arg9.proof)
+        } else {
+            false
+        };
+        assert!(v12, 13837874054886064149);
+        assert!(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::pricer_live_at<T0>(arg1, v7) == 0x1::option::some<u64>(arg9.pricer_version), 13838155538452840471);
+        assert!(arg9.edge_ppm >= 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::min_edge_ppm() && arg9.edge_ppm <= 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::max_edge_ppm(), 13838437017724649497);
+        let (v14, v15, v16) = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::protocol_fill(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::fill_mult_raw(arg9.p_fill_ppm, arg9.edge_ppm));
+        assert!(!v14 || arg9.mult_bps == v15, 13838718505586393115);
+        let v17 = decide<T0>(arg0, arg1, arg2, arg3, arg4, &arg6, arg7, &arg9, v14, v15, v1);
+        if (0x1::option::is_some<u8>(&v17)) {
+            let v18 = 0x1::option::destroy_some<u8>(v17);
+            refund<T0>(&v0, arg4, arg3, arg5, arg6, v18);
+            return v18
+        };
+        let v19 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::price_wad(arg7);
+        let v20 = if (arg6.band_lo_wad > v19) {
+            0
+        } else {
+            1
+        };
+        let v21 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::payout(arg6.stake, v15);
+        let v22 = v21 - arg6.stake;
+        let TapRequest {
+            id               : v23,
+            registry_id      : _,
+            exchange_id      : _,
+            grid_id          : _,
+            account_id       : v27,
+            owner            : v28,
+            requester        : _,
+            via_delegate     : _,
+            slot_start_ms    : v31,
+            band             : v32,
+            band_lo_wad      : _,
+            band_hi_wad      : _,
+            geometry_version : _,
+            policy_version   : _,
+            stake            : v37,
+            requested_ms     : _,
+            accept_by_ms     : _,
+            timing           : _,
+            escrow           : v41,
+            permit           : v42,
+        } = arg6;
+        let v43 = v23;
+        0x2::object::delete(v43);
+        let v44 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::ledger::lock_and_reserve<T0>(&v0, arg4, arg3, arg5, v41, v42, arg8, v22);
+        let v45 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::policy(arg2);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::track_book<T0>(arg1, v31, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::slot_end_ms(arg2) + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::seal_grace_ms(&v45));
+        let v46 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::next_bet_id<T0>(arg0);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::admit<T0>(arg0, v27, v20, v21, v22);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::add_bet(arg2, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::new_bet(v46, v27, v28, v32, v20, v37, v15, arg9.sheet_mult_bps, arg9.edge_ppm, v21, v22, v1, v44));
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::events::emit_accept_bet_event(0x2::object::uid_to_inner(&v43), v46, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::id(arg2), 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::id<T0>(arg1), v27, v28, v31, v32, v20, v37, v15, arg9.sheet_mult_bps, v16, v21, v22, arg9.p_fill_ppm, arg9.edge_ppm, arg9.pricer_version, v9, v7, v19, v44, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::breaker_level<T0>(arg0), 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::b_tap<T0>(arg0, arg3));
+        0
+    }
+
+    fun assert_request<T0>(arg0: &TapRequest<T0>, arg1: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::TapRegistry<T0>, arg2: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Grid<T0>, arg3: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>, arg4: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>) {
+        let v0 = if (arg0.registry_id == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::id<T0>(arg1)) {
+            if (arg0.grid_id == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::id<T0>(arg2)) {
+                if (arg0.exchange_id == 0x2::object::id<0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>>(arg3)) {
+                    if (arg0.account_id == 0x2::object::id<0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>>(arg4)) {
+                        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::registry_id<T0>(arg2) == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::id<T0>(arg1)
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v0, 13836467354311720971);
+        0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::assert_exchange<T0>(arg4, 0x2::object::id<0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>>(arg3));
+    }
+
+    fun decide<T0>(arg0: &mut 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::TapRegistry<T0>, arg1: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Grid<T0>, arg2: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::SlotBook, arg3: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>, arg4: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::Config, arg5: &TapRequest<T0>, arg6: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::Frame, arg7: &Quote, arg8: bool, arg9: u64, arg10: u64) : 0x1::option::Option<u8> {
+        let v0 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::policy(arg2);
+        let v1 = arg5.timing;
+        if (paused_now<T0>(arg0, arg1, arg4, arg10)) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::paused())
+        };
+        if (arg5.slot_start_ms + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::slot_ms(&v0) + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::max_hold_ms(&v0) + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::finality_ms(&v0) + 3600000 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::signer_valid_until_ms<T0>(arg0)) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::paused())
+        };
+        let v2 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::payload_ts_ms(arg6);
+        if (arg5.slot_start_ms < v2 + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::lead_ms(&v1) || arg10 + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::inclusion_margin_ms(&v1) > arg5.slot_start_ms) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::expired())
+        };
+        if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::cell_touched(arg2, arg5.band)) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::price_moved())
+        };
+        let v3 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::lazer::price_wad(arg6);
+        if (v3 >= arg5.band_lo_wad && v3 < arg5.band_hi_wad) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::price_moved())
+        };
+        if (!arg8) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::price_moved())
+        };
+        if (!0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::within_tolerance(arg9, arg7.sheet_mult_bps, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::fill_tol_bps<T0>(arg0))) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::price_moved())
+        };
+        let v4 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::geometry(arg2);
+        let v5 = if (arg5.band_lo_wad > v3) {
+            arg5.band_lo_wad - v3
+        } else {
+            v3 - arg5.band_hi_wad
+        };
+        let v6 = v5 * 2 / 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::step_wad(&v4);
+        let v7 = if (v6 > 1000000) {
+            1000000
+        } else {
+            (v6 as u64)
+        };
+        if (arg9 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::ceiling<T0>(arg1, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::ceiling_key(v7, arg5.slot_start_ms - v2))) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::guard())
+        };
+        let v8 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::b_tap<T0>(arg0, arg3);
+        let (v9, v10) = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::breaker_eval<T0>(arg0, v8, arg10);
+        if (v10 == 3) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::paused())
+        };
+        let v11 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::bps_of(v8, v9);
+        if (v11 == 0) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::cap())
+        };
+        let v12 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::payout(arg5.stake, arg9);
+        let v13 = v12 - arg5.stake;
+        let v14 = if (arg5.band_lo_wad > v3) {
+            0
+        } else {
+            1
+        };
+        let v15 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::caps<T0>(arg0);
+        let v16 = if (v12 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::bps_of(v11, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::caps_bet_bps(&v15))) {
+            true
+        } else if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::cell_payout(arg2, arg5.band) + v12 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::bps_of(v11, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::caps_cell_bps(&v15))) {
+            true
+        } else if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::open_payout(arg2) + v12 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::bps_of(v11, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::caps_column_bps(&v15))) {
+            true
+        } else if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::dir_pre<T0>(arg0, v14) + v12 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::bps_of(v11, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::caps_dir_bps(&v15))) {
+            true
+        } else if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::counters_pre<T0>(arg0) + v13 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::bps_of(v11, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::caps_pre_bps(&v15))) {
+            true
+        } else if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::counters_pre<T0>(arg0) + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::counters_fin<T0>(arg0) + v13 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::bps_of(v11, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::caps_total_bps(&v15))) {
+            true
+        } else {
+            v13 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::ledger::hub_free_cash<T0>(arg3)
+        };
+        if (v16) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::cap())
+        };
+        let v17 = if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::account_payout(arg2, arg5.account_id) + v12 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::bps_of(v11, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::caps_account_column_bps(&v15))) {
+            true
+        } else if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::account_open<T0>(arg0, arg5.account_id) + v12 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::bps_of(v11, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::caps_account_open_bps(&v15))) {
+            true
+        } else {
+            0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::account_dir<T0>(arg0, arg5.account_id, v14) + v12 > 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::math::bps_of(v11, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::caps_account_dir_bps(&v15))
+        };
+        if (v17) {
+            return 0x1::option::some<u8>(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::account_cap())
+        };
+        0x1::option::none<u8>()
+    }
+
+    public fun decline<T0>(arg0: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::TapRegistry<T0>, arg1: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Grid<T0>, arg2: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>, arg3: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::Config, arg4: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>, arg5: TapRequest<T0>, arg6: u8, arg7: &0x2::tx_context::TxContext) {
+        let v0 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::ledger::bind<T0>(arg0, arg3, arg2);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::assert_keeper<T0>(arg0, 0x2::tx_context::sender(arg7));
+        assert_request<T0>(&arg5, arg0, arg1, arg2, arg4);
+        let v1 = if (arg6 == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::not_offered()) {
+            true
+        } else if (arg6 == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::guard()) {
+            true
+        } else if (arg6 == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::toxic()) {
+            true
+        } else if (arg6 == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::no_fill_tick()) {
+            true
+        } else if (arg6 == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::paused()) {
+            true
+        } else if (arg6 == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::price_moved()) {
+            true
+        } else if (arg6 == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::cap()) {
+            true
+        } else {
+            arg6 == 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::account_cap()
+        };
+        assert!(v1, 13839281958051250207);
+        refund<T0>(&v0, arg3, arg2, arg4, arg5, arg6);
+    }
+
+    public fun expire_request<T0>(arg0: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::TapRegistry<T0>, arg1: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Grid<T0>, arg2: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>, arg3: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::Config, arg4: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>, arg5: TapRequest<T0>, arg6: &0x2::clock::Clock) {
+        let v0 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::ledger::bind<T0>(arg0, arg3, arg2);
+        assert_request<T0>(&arg5, arg0, arg1, arg2, arg4);
+        assert!(0x2::clock::timestamp_ms(arg6) > arg5.accept_by_ms, 13837030218366058511);
+        refund<T0>(&v0, arg3, arg2, arg4, arg5, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::reasons::expired());
+    }
+
+    public fun new_quote(arg0: u64, arg1: u64, arg2: u64, arg3: u64, arg4: u64, arg5: u64, arg6: vector<vector<u8>>) : Quote {
+        Quote{
+            pricer_version : arg0,
+            p_fill_ppm     : arg1,
+            edge_ppm       : arg2,
+            mult_bps       : arg3,
+            sheet_mult_bps : arg4,
+            leaf_index     : arg5,
+            proof          : arg6,
+        }
+    }
+
+    public fun open_book<T0>(arg0: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::TapRegistry<T0>, arg1: &mut 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Grid<T0>, arg2: u64, arg3: &0x2::clock::Clock, arg4: &mut 0x2::tx_context::TxContext) : 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::SlotBook {
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::assert_version<T0>(arg0);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::assert_registry<T0>(arg1, arg0);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::assert_keeper<T0>(arg0, 0x2::tx_context::sender(arg4));
+        let v0 = 0x2::clock::timestamp_ms(arg3);
+        let v1 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::policy<T0>(arg1);
+        let v2 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::timing<T0>(arg1);
+        let v3 = if (arg2 % 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::slot_ms(&v1) == 0) {
+            if (arg2 > v0 + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::inclusion_margin_ms(&v2)) {
+                arg2 <= v0 + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::horizon_ms(&v2) + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::accept_window_ms(&v2)
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v3, 13839844104846049315);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::open(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::uid_mut_pkg<T0>(arg1), 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::id<T0>(arg0), arg2, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::geometry<T0>(arg1), v1, arg4)
+    }
+
+    fun paused_now<T0>(arg0: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::TapRegistry<T0>, arg1: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Grid<T0>, arg2: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::Config, arg3: u64) : bool {
+        if (0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::is_paused(arg2)) {
+            true
+        } else if (0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::category_paused(arg2, 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::pause_opens())) {
+            true
+        } else if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::accepts_paused<T0>(arg0)) {
+            true
+        } else if (!0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::enabled<T0>(arg1)) {
+            true
+        } else {
+            0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::accepts_blocked<T0>(arg1, arg3)
+        }
+    }
+
+    fun refund<T0>(arg0: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::ledger::Bound, arg1: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::Config, arg2: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>, arg3: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>, arg4: TapRequest<T0>, arg5: u8) {
+        let TapRequest {
+            id               : v0,
+            registry_id      : _,
+            exchange_id      : _,
+            grid_id          : v3,
+            account_id       : v4,
+            owner            : _,
+            requester        : _,
+            via_delegate     : _,
+            slot_start_ms    : _,
+            band             : _,
+            band_lo_wad      : _,
+            band_hi_wad      : _,
+            geometry_version : _,
+            policy_version   : _,
+            stake            : v14,
+            requested_ms     : _,
+            accept_by_ms     : _,
+            timing           : _,
+            escrow           : v18,
+            permit           : v19,
+        } = arg4;
+        let v20 = v0;
+        0x2::object::delete(v20);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::ledger::refund_request<T0>(arg0, arg1, arg2, arg3, v18, v19);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::events::emit_refund_request_event(0x2::object::uid_to_inner(&v20), v3, v4, v14, arg5);
+    }
+
+    public fun request_accept_by_ms<T0>(arg0: &TapRequest<T0>) : u64 {
+        arg0.accept_by_ms
+    }
+
+    public fun request_account_id<T0>(arg0: &TapRequest<T0>) : 0x2::object::ID {
+        arg0.account_id
+    }
+
+    public fun request_band<T0>(arg0: &TapRequest<T0>) : u64 {
+        arg0.band
+    }
+
+    public fun request_bet<T0>(arg0: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::TapRegistry<T0>, arg1: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Grid<T0>, arg2: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>, arg3: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::Config, arg4: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>, arg5: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::AccountCap, arg6: u64, arg7: u64, arg8: u64, arg9: u64, arg10: u64, arg11: &0x2::clock::Clock, arg12: &mut 0x2::tx_context::TxContext) : 0x2::object::ID {
+        0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::assert_cap<T0>(arg4, arg5);
+        request_inner<T0>(arg0, arg1, arg2, arg3, arg4, arg6, arg7, arg8, arg9, arg10, false, arg11, arg12)
+    }
+
+    public fun request_bet_as_delegate<T0>(arg0: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::TapRegistry<T0>, arg1: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Grid<T0>, arg2: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>, arg3: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::Config, arg4: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>, arg5: u64, arg6: u64, arg7: u64, arg8: u64, arg9: u64, arg10: &0x2::clock::Clock, arg11: &mut 0x2::tx_context::TxContext) : 0x2::object::ID {
+        0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::assert_delegate<T0>(arg4, 0x2::tx_context::sender(arg11), 0x2::clock::timestamp_ms(arg10));
+        let v0 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::timing<T0>(arg1);
+        assert!(0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::is_live_delegate<T0>(arg4, 0x2::tx_context::sender(arg11), 0x2::clock::timestamp_ms(arg10) + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::accept_window_ms(&v0)), 13839562260502020129);
+        request_inner<T0>(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, true, arg10, arg11)
+    }
+
+    public fun request_grid_id<T0>(arg0: &TapRequest<T0>) : 0x2::object::ID {
+        arg0.grid_id
+    }
+
+    fun request_inner<T0>(arg0: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::TapRegistry<T0>, arg1: &0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::Grid<T0>, arg2: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>, arg3: &0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::Config, arg4: &mut 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>, arg5: u64, arg6: u64, arg7: u64, arg8: u64, arg9: u64, arg10: bool, arg11: &0x2::clock::Clock, arg12: &mut 0x2::tx_context::TxContext) : 0x2::object::ID {
+        let v0 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::ledger::bind<T0>(arg0, arg3, arg2);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::assert_registry<T0>(arg1, arg0);
+        0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::assert_version<T0>(arg4);
+        0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::assert_exchange<T0>(arg4, 0x2::object::id<0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>>(arg2));
+        let v1 = if (!0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::requests_paused<T0>(arg0)) {
+            if (0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::enabled<T0>(arg1)) {
+                if (!0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::is_paused(arg3)) {
+                    !0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::category_paused(arg3, 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::pause_opens())
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v1, 13835058729592029185);
+        let v2 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::geometry<T0>(arg1);
+        let v3 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::policy<T0>(arg1);
+        let v4 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::timing<T0>(arg1);
+        assert!(0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::geometry_version(&v2) == arg7 && 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::policy_version(&v3) == arg8, 13835340226043707395);
+        let v5 = 0x2::clock::timestamp_ms(arg11);
+        let v6 = if (arg5 % 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::slot_ms(&v3) == 0) {
+            if (arg5 >= v5 + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::delay_ms(&v4) + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::fill_window_ms(&v4) + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::lead_ms(&v4)) {
+                arg5 <= v5 + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::horizon_ms(&v4)
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v6, 13835621735380287493);
+        assert!(arg9 >= 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::min_stake(&v4) && arg9 <= 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::max_stake(&v4), 13835903218947063815);
+        assert!(0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::pending_orders<T0>(arg4) < 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::config::max_pending_orders(arg3), 13836184698218872841);
+        let v7 = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::step_wad(&v2);
+        let v8 = (arg6 as u128) * v7;
+        assert!(v8 / v7 == (arg6 as u128), 13840125360779558949);
+        let v9 = v8 + v7;
+        let (v10, v11) = 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::ledger::escrow_stake<T0>(&v0, arg3, arg2, arg4, arg9);
+        let v12 = v5 + 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::accept_window_ms(&v4);
+        let v13 = 0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::owner<T0>(arg4);
+        let v14 = TapRequest<T0>{
+            id               : 0x2::object::new(arg12),
+            registry_id      : 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::registry::id<T0>(arg0),
+            exchange_id      : 0x2::object::id<0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::exchange::Exchange<T0>>(arg2),
+            grid_id          : 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::id<T0>(arg1),
+            account_id       : 0x2::object::id<0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>>(arg4),
+            owner            : v13,
+            requester        : 0x2::tx_context::sender(arg12),
+            via_delegate     : arg10,
+            slot_start_ms    : arg5,
+            band             : arg6,
+            band_lo_wad      : v8,
+            band_hi_wad      : v9,
+            geometry_version : arg7,
+            policy_version   : arg8,
+            stake            : arg9,
+            requested_ms     : v5,
+            accept_by_ms     : v12,
+            timing           : v4,
+            escrow           : v10,
+            permit           : v11,
+        };
+        let v15 = 0x2::object::id<TapRequest<T0>>(&v14);
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::events::emit_request_bet_event(v15, 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::grid::id<T0>(arg1), 0x2::object::id<0x906b2a117c2178d9269db60d782bec6c9199c2ba73d209bb63307d77083011f8::account::Account<T0>>(arg4), v13, 0x2::tx_context::sender(arg12), arg10, arg5, arg6, v8, v9, arg9, v5, v12, arg7, arg8);
+        0x2::transfer::share_object<TapRequest<T0>>(v14);
+        v15
+    }
+
+    public fun request_requested_ms<T0>(arg0: &TapRequest<T0>) : u64 {
+        arg0.requested_ms
+    }
+
+    public fun request_slot_start_ms<T0>(arg0: &TapRequest<T0>) : u64 {
+        arg0.slot_start_ms
+    }
+
+    public fun request_stake<T0>(arg0: &TapRequest<T0>) : u64 {
+        arg0.stake
+    }
+
+    public fun share_book(arg0: 0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::SlotBook) {
+        0xbf54a5968434c6fe46fff0e11cabafea6417b6135ffcf3738c32312445cf3db4::book::share(arg0);
+    }
+
+    // decompiled from Move bytecode v7
+}
+
