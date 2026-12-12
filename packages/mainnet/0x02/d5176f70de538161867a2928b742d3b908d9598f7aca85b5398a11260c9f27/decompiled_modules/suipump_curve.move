@@ -1,0 +1,15 @@
+module 0x2d5176f70de538161867a2928b742d3b908d9598f7aca85b5398a11260c9f27::suipump_curve {
+    struct PumpWitness has drop {
+        dummy_field: bool,
+    }
+
+    public fun buy<T0>(arg0: &mut 0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::vault::Order<T0, PumpWitness, 0x2::sui::SUI>, arg1: &mut 0x96a8523e464fdb6c1bb267404621cf47fcd3234d168b724b660995a420b439e3::curve::Curve<T0>, arg2: &0x96a8523e464fdb6c1bb267404621cf47fcd3234d168b724b660995a420b439e3::authority::PriceConfig, arg3: &0x2::clock::Clock, arg4: &mut 0x2::tx_context::TxContext) {
+        assert!(0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::vault::max_venue_fee_bps<T0, PumpWitness, 0x2::sui::SUI>(arg0) == 10000, 0);
+        let v0 = PumpWitness{dummy_field: false};
+        let (v1, v2) = 0x96a8523e464fdb6c1bb267404621cf47fcd3234d168b724b660995a420b439e3::curve::buy<T0>(arg1, 0x2::coin::from_balance<0x2::sui::SUI>(0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::vault::take_payment<T0, PumpWitness, 0x2::sui::SUI>(arg0, &v0, 0x2::object::id<0x96a8523e464fdb6c1bb267404621cf47fcd3234d168b724b660995a420b439e3::curve::Curve<T0>>(arg1)), arg4), 0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::vault::min_out<T0, PumpWitness, 0x2::sui::SUI>(arg0), 0x1::option::none<address>(), arg2, arg3, arg4);
+        0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::vault::record_purchase<T0, PumpWitness, 0x2::sui::SUI>(arg0, &v0, 0x2::coin::into_balance<0x2::sui::SUI>(v2), 0x2::coin::into_balance<T0>(v1));
+    }
+
+    // decompiled from Move bytecode v7
+}
+

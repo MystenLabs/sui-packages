@@ -1,0 +1,394 @@
+module 0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::vault {
+    struct Vault has key {
+        id: 0x2::object::UID,
+        owner: address,
+        funds: 0x2::balance::Balance<0x2::sui::SUI>,
+        strategies: 0x2::vec_map::VecMap<StrategyKey, Strategy>,
+        filled: 0x2::table::Table<FillKey, bool>,
+        busy: bool,
+    }
+
+    struct StrategyKey has copy, drop, store {
+        venue: 0x1::type_name::TypeName,
+        quote: 0x1::type_name::TypeName,
+    }
+
+    struct FillKey has copy, drop, store {
+        strategy: StrategyKey,
+        launch: 0x2::object::ID,
+    }
+
+    struct Strategy has copy, drop, store {
+        revision: u64,
+        spent: u64,
+        policy: 0x1::option::Option<Policy>,
+    }
+
+    struct Policy has copy, drop, store {
+        relayer: address,
+        beneficiary: address,
+        trade_cap: u64,
+        budget: u64,
+        expires_at_ms: u64,
+        min_out: u64,
+        max_fee_bps: u64,
+        fee_cap: u64,
+        max_venue_fee_bps: u64,
+        pool: 0x2::object::ID,
+        min_quote_rate: u64,
+        min_refund_rate: u64,
+        filter_digest: vector<u8>,
+    }
+
+    struct Order<phantom T0, phantom T1, phantom T2> {
+        terms: Terms,
+        payment: 0x2::balance::Balance<T2>,
+        tokens: 0x2::balance::Balance<T0>,
+    }
+
+    struct Terms has drop {
+        vault: 0x2::object::ID,
+        key: FillKey,
+        revision: u64,
+        input: u64,
+        route: 0x1::option::Option<0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::Route>,
+        policy: Policy,
+        recipient: address,
+        bps: u64,
+        market_input: u64,
+    }
+
+    struct Conversion<phantom T0, phantom T1, phantom T2, phantom T3> {
+        terms: Terms,
+        tokens: 0x2::balance::Balance<T0>,
+        amount: u64,
+        min_rate: u64,
+    }
+
+    struct Deposited has copy, drop {
+        vault: 0x2::object::ID,
+        amount: u64,
+    }
+
+    struct Withdrawn has copy, drop {
+        vault: 0x2::object::ID,
+        amount: u64,
+    }
+
+    struct StrategyChanged has copy, drop {
+        vault: 0x2::object::ID,
+        key: StrategyKey,
+        strategy: Strategy,
+    }
+
+    struct Filled<phantom T0> has copy, drop {
+        vault: 0x2::object::ID,
+        revision: u64,
+        launch: 0x2::object::ID,
+        beneficiary: address,
+        spent: u64,
+        tokens: u64,
+        fee: u64,
+        refund: u64,
+        strategy: StrategyKey,
+        fee_recipient: address,
+        fee_bps: u64,
+    }
+
+    fun assert_owner(arg0: &Vault, arg1: &0x2::tx_context::TxContext) {
+        assert!(arg0.owner == 0x2::tx_context::sender(arg1), 0);
+        assert!(!arg0.busy, 4);
+    }
+
+    public fun create(arg0: &mut 0x2::tx_context::TxContext) {
+        let v0 = Vault{
+            id         : 0x2::object::new(arg0),
+            owner      : 0x2::tx_context::sender(arg0),
+            funds      : 0x2::balance::zero<0x2::sui::SUI>(),
+            strategies : 0x2::vec_map::empty<StrategyKey, Strategy>(),
+            filled     : 0x2::table::new<FillKey, bool>(arg0),
+            busy       : false,
+        };
+        0x2::transfer::share_object<Vault>(v0);
+    }
+
+    public fun deposit(arg0: &mut Vault, arg1: 0x2::coin::Coin<0x2::sui::SUI>, arg2: &mut 0x2::tx_context::TxContext) {
+        assert_owner(arg0, arg2);
+        let v0 = 0x2::coin::value<0x2::sui::SUI>(&arg1);
+        assert!(v0 > 0, 5);
+        0x2::balance::join<0x2::sui::SUI>(&mut arg0.funds, 0x2::coin::into_balance<0x2::sui::SUI>(arg1));
+        let v1 = Deposited{
+            vault  : 0x2::object::uid_to_inner(&arg0.id),
+            amount : v0,
+        };
+        0x2::event::emit<Deposited>(v1);
+    }
+
+    public fun finish_buy<T0, T1>(arg0: &mut Vault, arg1: Order<T0, T1, 0x2::sui::SUI>, arg2: &mut 0x2::tx_context::TxContext) {
+        let Order {
+            terms   : v0,
+            payment : v1,
+            tokens  : v2,
+        } = arg1;
+        let v3 = v2;
+        let v4 = v1;
+        let v5 = v0;
+        assert!(arg0.busy && 0x2::object::uid_to_inner(&arg0.id) == v5.vault, 4);
+        let v6 = 0x2::vec_map::get_mut<StrategyKey, Strategy>(&mut arg0.strategies, &v5.key.strategy);
+        assert!(v6.revision == v5.revision && v5.market_input > 0, 4);
+        let v7 = 0x2::balance::value<T0>(&v3);
+        let v8 = 0x2::balance::value<0x2::sui::SUI>(&v4);
+        assert!(v7 >= v5.policy.min_out && v8 < v5.input, 3);
+        let v9 = v5.input - v8;
+        let v10 = 0x1::u64::mul_div(v9, v5.bps, 10000);
+        let v11 = v5.policy.beneficiary;
+        v6.spent = v6.spent + v9 + v10;
+        0x2::balance::join<0x2::sui::SUI>(&mut arg0.funds, v4);
+        0x2::table::add<FillKey, bool>(&mut arg0.filled, v5.key, true);
+        arg0.busy = false;
+        if (v10 > 0) {
+            0x2::transfer::public_transfer<0x2::coin::Coin<0x2::sui::SUI>>(0x2::coin::from_balance<0x2::sui::SUI>(0x2::balance::split<0x2::sui::SUI>(&mut arg0.funds, v10), arg2), v5.recipient);
+        };
+        0x2::transfer::public_transfer<0x2::coin::Coin<T0>>(0x2::coin::from_balance<T0>(v3, arg2), v11);
+        let v12 = Filled<T0>{
+            vault         : v5.vault,
+            revision      : v5.revision,
+            launch        : v5.key.launch,
+            beneficiary   : v11,
+            spent         : v9,
+            tokens        : v7,
+            fee           : v10,
+            refund        : v8,
+            strategy      : v5.key.strategy,
+            fee_recipient : v5.recipient,
+            fee_bps       : v5.bps,
+        };
+        0x2::event::emit<Filled<T0>>(v12);
+    }
+
+    public fun finish_conversion<T0, T1, T2, T3: drop>(arg0: Conversion<T0, T1, T2, T3>, arg1: &T3, arg2: 0x2::balance::Balance<T2>) : Order<T0, T1, T2> {
+        let Conversion {
+            terms    : v0,
+            tokens   : v1,
+            amount   : v2,
+            min_rate : v3,
+        } = arg0;
+        assert!((0x2::balance::value<T2>(&arg2) as u128) * 1000000000 >= (v2 as u128) * (v3 as u128), 6);
+        Order<T0, T1, T2>{
+            terms   : v0,
+            payment : arg2,
+            tokens  : v1,
+        }
+    }
+
+    public fun max_venue_fee_bps<T0, T1, T2>(arg0: &Order<T0, T1, T2>) : u64 {
+        arg0.terms.policy.max_venue_fee_bps
+    }
+
+    public fun min_out<T0, T1, T2>(arg0: &Order<T0, T1, T2>) : u64 {
+        arg0.terms.policy.min_out
+    }
+
+    public fun record_purchase<T0, T1: drop, T2>(arg0: &mut Order<T0, T1, T2>, arg1: &T1, arg2: 0x2::balance::Balance<T2>, arg3: 0x2::balance::Balance<T0>) {
+        assert!(0x2::balance::value<T2>(&arg2) < arg0.terms.market_input && 0x2::balance::value<T0>(&arg3) >= min_out<T0, T1, T2>(arg0), 3);
+        assert!(0x2::balance::value<T0>(&arg0.tokens) == 0 && 0x2::balance::value<T2>(&arg0.payment) == 0, 4);
+        0x2::balance::join<T2>(&mut arg0.payment, arg2);
+        0x2::balance::join<T0>(&mut arg0.tokens, arg3);
+    }
+
+    public fun revoke_strategy<T0: drop, T1>(arg0: &mut Vault, arg1: &mut 0x2::tx_context::TxContext) {
+        assert_owner(arg0, arg1);
+        let v0 = strategy_key<T0, T1>();
+        assert!(0x2::vec_map::contains<StrategyKey, Strategy>(&arg0.strategies, &v0), 1);
+        let v1 = 0x2::vec_map::get_mut<StrategyKey, Strategy>(&mut arg0.strategies, &v0);
+        assert!(0x1::option::is_some<Policy>(&v1.policy), 1);
+        v1.revision = v1.revision + 1;
+        v1.policy = 0x1::option::none<Policy>();
+        let v2 = StrategyChanged{
+            vault    : 0x2::object::uid_to_inner(&arg0.id),
+            key      : v0,
+            strategy : *v1,
+        };
+        0x2::event::emit<StrategyChanged>(v2);
+    }
+
+    public fun set_strategy<T0: drop, T1>(arg0: &mut Vault, arg1: &0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::Protocol, arg2: address, arg3: address, arg4: u64, arg5: u64, arg6: u64, arg7: u64, arg8: u64, arg9: u64, arg10: u64, arg11: 0x2::object::ID, arg12: u64, arg13: u64, arg14: vector<u8>, arg15: &0x2::clock::Clock, arg16: &mut 0x2::tx_context::TxContext) {
+        let v0 = strategy_key<T0, T1>();
+        let (_, v2) = 0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::fees(arg1, v0.venue);
+        assert_owner(arg0, arg16);
+        assert!(arg2 != @0x0 && arg3 != @0x0, 1);
+        let v3 = if (arg4 > 0) {
+            if (arg7 > 0) {
+                arg6 > 0x2::clock::timestamp_ms(arg15)
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v3, 1);
+        let v4 = if (arg8 <= 10000) {
+            if (arg8 >= v2) {
+                arg10 <= 10000
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v4, 1);
+        assert!(0x1::vector::length<u8>(&arg14) == 32, 1);
+        let v5 = 0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::route(arg1, v0.quote, arg11);
+        if (0x1::option::is_some<0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::Route>(&v5)) {
+            assert!(arg12 > 0 && arg13 > 0, 1);
+        } else {
+            assert!(arg12 == 0 && arg13 == 0, 1);
+        };
+        let v6 = Policy{
+            relayer           : arg2,
+            beneficiary       : arg3,
+            trade_cap         : arg4,
+            budget            : arg5,
+            expires_at_ms     : arg6,
+            min_out           : arg7,
+            max_fee_bps       : arg8,
+            fee_cap           : arg9,
+            max_venue_fee_bps : arg10,
+            pool              : arg11,
+            min_quote_rate    : arg12,
+            min_refund_rate   : arg13,
+            filter_digest     : arg14,
+        };
+        let v7 = 0x2::vec_map::contains<StrategyKey, Strategy>(&arg0.strategies, &v0);
+        let v8 = if (v7) {
+            *0x2::vec_map::get<StrategyKey, Strategy>(&arg0.strategies, &v0)
+        } else {
+            Strategy{revision: 0, spent: 0, policy: 0x1::option::none<Policy>()}
+        };
+        let v9 = v8;
+        assert!(arg5 > v9.spent && v9.policy != 0x1::option::some<Policy>(v6), 1);
+        assert!(v7 || 0x2::vec_map::length<StrategyKey, Strategy>(&arg0.strategies) < 32, 5);
+        let v10 = Strategy{
+            revision : v9.revision + 1,
+            spent    : v9.spent,
+            policy   : 0x1::option::some<Policy>(v6),
+        };
+        if (v7) {
+            *0x2::vec_map::get_mut<StrategyKey, Strategy>(&mut arg0.strategies, &v0) = v10;
+        } else {
+            0x2::vec_map::insert<StrategyKey, Strategy>(&mut arg0.strategies, v0, v10);
+        };
+        let v11 = StrategyChanged{
+            vault    : 0x2::object::uid_to_inner(&arg0.id),
+            key      : v0,
+            strategy : v10,
+        };
+        0x2::event::emit<StrategyChanged>(v11);
+    }
+
+    public fun start_buy<T0, T1: drop, T2>(arg0: &mut Vault, arg1: &0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::Protocol, arg2: 0x2::object::ID, arg3: u64, arg4: u64, arg5: u64, arg6: &0x2::clock::Clock, arg7: &mut 0x2::tx_context::TxContext) : Order<T0, T1, 0x2::sui::SUI> {
+        let v0 = strategy_key<T1, T2>();
+        let (v1, v2) = 0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::fees(arg1, v0.venue);
+        let v3 = FillKey{
+            strategy : v0,
+            launch   : arg2,
+        };
+        assert!(!arg0.busy && 0x2::vec_map::contains<StrategyKey, Strategy>(&arg0.strategies, &v0), 1);
+        assert!(arg4 > 0 && 0x2::clock::timestamp_ms(arg6) <= arg5, 2);
+        assert!(!0x2::table::contains<FillKey, bool>(&arg0.filled, v3) && 0x2::table::length<FillKey, bool>(&arg0.filled) < 1000000, 2);
+        let v4 = 0x1::type_name::with_original_ids<T0>();
+        assert!(v4 != v0.quote && v4 != 0x1::type_name::with_original_ids<0x2::sui::SUI>(), 1);
+        let v5 = 0x2::vec_map::get<StrategyKey, Strategy>(&arg0.strategies, &v0);
+        assert!(0x1::option::is_some<Policy>(&v5.policy) && v5.revision == arg3, 2);
+        let v6 = *0x1::option::borrow<Policy>(&v5.policy);
+        assert!(0x2::tx_context::sender(arg7) == v6.relayer && 0x2::clock::timestamp_ms(arg6) < v6.expires_at_ms, 2);
+        assert!(v2 <= v6.max_fee_bps, 5);
+        let v7 = 0x1::u64::mul_div(arg4, v2, 10000);
+        let v8 = (arg4 as u128) + (v7 as u128);
+        assert!(v7 <= v6.fee_cap && v8 <= (v6.trade_cap as u128), 5);
+        assert!(v8 <= ((v6.budget - v5.spent) as u128), 5);
+        assert!(v8 <= (0x2::balance::value<0x2::sui::SUI>(&arg0.funds) as u128), 5);
+        let v9 = Terms{
+            vault        : 0x2::object::uid_to_inner(&arg0.id),
+            key          : v3,
+            revision     : arg3,
+            input        : arg4,
+            route        : 0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::route(arg1, v0.quote, v6.pool),
+            policy       : v6,
+            recipient    : v1,
+            bps          : v2,
+            market_input : 0,
+        };
+        arg0.busy = true;
+        Order<T0, T1, 0x2::sui::SUI>{
+            terms   : v9,
+            payment : 0x2::balance::split<0x2::sui::SUI>(&mut arg0.funds, arg4),
+            tokens  : 0x2::balance::zero<T0>(),
+        }
+    }
+
+    public fun start_conversion<T0, T1, T2, T3, T4: drop>(arg0: Order<T0, T1, T2>, arg1: &T4, arg2: 0x2::object::ID) : (0x2::balance::Balance<T2>, Conversion<T0, T1, T3, T4>) {
+        let Order {
+            terms   : v0,
+            payment : v1,
+            tokens  : v2,
+        } = arg0;
+        let v3 = v2;
+        let v4 = v1;
+        let v5 = v0;
+        assert!(0x1::option::is_some<0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::Route>(&v5.route), 4);
+        0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::assert_router<T4>(0x1::option::borrow<0xb6457093074c80452982bc2ead75b58cd35e9c70f9b34c8cf54af505876f3d30::protocol::Route>(&v5.route), arg2);
+        let v6 = if (v5.market_input == 0) {
+            assert!(0x1::type_name::with_original_ids<T2>() == 0x1::type_name::with_original_ids<0x2::sui::SUI>() && 0x1::type_name::with_original_ids<T3>() == v5.key.strategy.quote, 4);
+            v5.policy.min_quote_rate
+        } else {
+            let v7 = if (0x1::type_name::with_original_ids<T2>() == v5.key.strategy.quote) {
+                if (0x1::type_name::with_original_ids<T3>() == 0x1::type_name::with_original_ids<0x2::sui::SUI>()) {
+                    0x2::balance::value<T0>(&v3) > 0
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
+            assert!(v7, 4);
+            v5.policy.min_refund_rate
+        };
+        let v8 = Conversion<T0, T1, T3, T4>{
+            terms    : v5,
+            tokens   : v3,
+            amount   : 0x2::balance::value<T2>(&v4),
+            min_rate : v6,
+        };
+        (v4, v8)
+    }
+
+    fun strategy_key<T0, T1>() : StrategyKey {
+        StrategyKey{
+            venue : 0x1::type_name::with_original_ids<T0>(),
+            quote : 0x1::type_name::with_original_ids<T1>(),
+        }
+    }
+
+    public fun take_payment<T0, T1: drop, T2>(arg0: &mut Order<T0, T1, T2>, arg1: &T1, arg2: 0x2::object::ID) : 0x2::balance::Balance<T2> {
+        assert!(arg0.terms.key.launch == arg2 && arg0.terms.market_input == 0, 4);
+        assert!(arg0.terms.key.strategy.quote == 0x1::type_name::with_original_ids<T2>(), 4);
+        assert!(0x2::balance::value<T2>(&arg0.payment) > 0, 4);
+        arg0.terms.market_input = 0x2::balance::value<T2>(&arg0.payment);
+        0x2::balance::withdraw_all<T2>(&mut arg0.payment)
+    }
+
+    public fun withdraw(arg0: &mut Vault, arg1: u64, arg2: &mut 0x2::tx_context::TxContext) {
+        assert_owner(arg0, arg2);
+        assert!(arg1 > 0 && arg1 <= 0x2::balance::value<0x2::sui::SUI>(&arg0.funds), 5);
+        0x2::transfer::public_transfer<0x2::coin::Coin<0x2::sui::SUI>>(0x2::coin::from_balance<0x2::sui::SUI>(0x2::balance::split<0x2::sui::SUI>(&mut arg0.funds, arg1), arg2), arg0.owner);
+        let v0 = Withdrawn{
+            vault  : 0x2::object::uid_to_inner(&arg0.id),
+            amount : arg1,
+        };
+        0x2::event::emit<Withdrawn>(v0);
+    }
+
+    // decompiled from Move bytecode v7
+}
+
