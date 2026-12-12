@@ -1,0 +1,1808 @@
+module 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::mining {
+    struct ArchivedWarehouse has store {
+        reserve: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        static_budget: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        dynamic_pool: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        last_release_day: u64,
+        day_effective: u64,
+        day_static_budget: u64,
+        last_effective_snapshot_day: u64,
+        static_bps: u64,
+        dynamic_bps: u64,
+        ops_bps: u64,
+        sealed_ms: u64,
+        sealed_by: address,
+    }
+
+    struct MiningPool has key {
+        id: 0x2::object::UID,
+        reserve: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        dynamic_pool: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        static_budget: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        ops_reserve: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        claim_v1_reserve: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        claim_mcap_reserve: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        reverse_insurance: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        usd_e6_per_token: u64,
+        quote_ms: u64,
+        payable: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>,
+        day_effective: u64,
+        day_static_budget: u64,
+        last_effective_snapshot_day: u64,
+        daily_release_bps: u64,
+        levels: PoolLevels,
+        total_static: u64,
+        total_dynamic: u64,
+        total_ops: u64,
+        total_claim_fee: u64,
+        participants: u64,
+        member_order: 0x2::table::Table<0x2::object::ID, u64>,
+        release_members: u64,
+        last_snapshot_day: u64,
+        last_joiner: address,
+        last_release_day: u64,
+        warehouse: WarehouseState,
+    }
+
+    struct PoolLevels has store {
+        v1_area_usd: u64,
+        v2_area_usd: u64,
+        v3_area_usd: u64,
+        v4_area_usd: u64,
+        v5_area_usd: u64,
+        v1_share_bps: u64,
+        v2_share_bps: u64,
+        v3_share_bps: u64,
+        v4_share_bps: u64,
+        v5_share_bps: u64,
+    }
+
+    struct WarehouseState has store {
+        current_round: u64,
+        current_sealed: bool,
+        sealed_static_bps: u64,
+        sealed_dynamic_bps: u64,
+        sealed_ops_bps: u64,
+        sealed_ms: u64,
+        sealed_by: address,
+        opened_ms: u64,
+        opened_by: address,
+        archived: 0x2::table::Table<u64, ArchivedWarehouse>,
+    }
+
+    struct WarehouseSealed has copy, drop {
+        round: u64,
+        operator: address,
+        static_bps: u64,
+        dynamic_bps: u64,
+        ops_bps: u64,
+        at_ms: u64,
+    }
+
+    struct WarehouseOpened has copy, drop {
+        round: u64,
+        operator: address,
+        at_ms: u64,
+    }
+
+    struct MinerPosition has store, key {
+        id: 0x2::object::UID,
+        owner: address,
+        vault_share_id: 0x2::object::ID,
+        principal: u64,
+        principal_usd: u64,
+        claimed_usd: u64,
+        pool_principal: u64,
+        claimed_gross: u64,
+        claimed: u64,
+        level: u8,
+        exit_x100: u64,
+        exited: bool,
+        insurance_exited: bool,
+        pending_static: u64,
+        pending_dynamic: u64,
+        valid_invites: u64,
+        holding_usd: u64,
+        network_usd: u64,
+        small_area_usd: u64,
+        referrer: address,
+        warehouse_round: u64,
+        pool_round: u64,
+        next_opened: bool,
+        newbie_days_left: u64,
+        last_settled_day: u64,
+        last_dynamic_release_day: u64,
+    }
+
+    struct JoinedEvent has copy, drop {
+        user: address,
+        amount: u64,
+        pool_principal: u64,
+        level: u8,
+    }
+
+    struct SharedPositionCreated has copy, drop {
+        owner: address,
+        position_id: 0x2::object::ID,
+        share_id: 0x2::object::ID,
+        round: u64,
+    }
+
+    struct PositionMigrated has copy, drop {
+        owner: address,
+        old_position_id: 0x2::object::ID,
+        new_position_id: 0x2::object::ID,
+        share_id: 0x2::object::ID,
+    }
+
+    struct RewardCredited has copy, drop {
+        owner: address,
+        position_id: 0x2::object::ID,
+        static_base: u64,
+        newbie_bonus: u64,
+        referral_bonus: u64,
+        dynamic_reward: u64,
+        reverse_compensation: u64,
+    }
+
+    struct ClaimedEvent has copy, drop {
+        user: address,
+        gross: u64,
+        fee: u64,
+        net: u64,
+        to_v1: u64,
+        to_mcap: u64,
+        to_reverse: u64,
+    }
+
+    struct DailyReleaseEvent has copy, drop {
+        total: u64,
+        to_ops: u64,
+        to_static: u64,
+        to_dynamic: u64,
+        daily_release_bps: u64,
+    }
+
+    struct ClaimFractionKey has copy, drop, store {
+        share: 0x2::object::ID,
+    }
+
+    struct DynamicCycle has key {
+        id: 0x2::object::UID,
+        pool: 0x2::object::ID,
+        period: u64,
+        expected_members: u64,
+        observed: u64,
+        opened_by: address,
+        sealed: bool,
+        budget: vector<u64>,
+        thresholds: vector<u64>,
+        counts: vector<u64>,
+        performance: vector<u64>,
+        rows: 0x2::table::Table<0x2::object::ID, MemberPerformance>,
+        applied_count: u64,
+        qualifying_count: u64,
+        finalized: bool,
+    }
+
+    struct MemberPerformance has store {
+        position_id: 0x2::object::ID,
+        level: u8,
+        area_usd: u64,
+        evidence_digest: vector<u8>,
+        applied: bool,
+    }
+
+    struct CycleReviewCap has key {
+        id: 0x2::object::UID,
+    }
+
+    struct CycleSigned has copy, drop {
+        cycle: 0x2::object::ID,
+        pool: 0x2::object::ID,
+        period: u64,
+        members: u64,
+        signer: address,
+    }
+
+    struct DynamicApplied has copy, drop {
+        cycle: 0x2::object::ID,
+        share: 0x2::object::ID,
+        position: 0x2::object::ID,
+        period: u64,
+        gross: u64,
+    }
+
+    struct NodeSeat has store, key {
+        id: 0x2::object::UID,
+        owner: address,
+        claimed_usd: u64,
+        cap_usd: u64,
+    }
+
+    struct NodeRegistryKey has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct NodeFractionKey has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct NodeRegistry has store {
+        seats: 0x2::table::Table<address, 0x2::object::ID>,
+        unfinished: u64,
+    }
+
+    public fun join(arg0: &mut MiningPool, arg1: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::InsuranceVault, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg3: 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>, arg4: &0x2::clock::Clock, arg5: &mut 0x2::tx_context::TxContext) : (MinerPosition, 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare) {
+        join_internal(arg0, arg1, arg2, arg3, arg4, true, arg5)
+    }
+
+    public fun exit_x100() : u64 {
+        230
+    }
+
+    public fun accrue_static_day(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MinerPosition, arg2: &mut MiningPool, arg3: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg4: &0x2::clock::Clock) {
+        assert!(!is_exited(arg1), 6);
+        assert!(arg1.referrer == @0x0, 11);
+        let (_, _) = credit_static_for_day(arg3, arg1, arg2, arg4);
+    }
+
+    public fun accrue_static_with_referral(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg2: &mut MinerPosition, arg3: &mut MinerPosition, arg4: &mut MiningPool, arg5: &0x2::clock::Clock) {
+        assert!(!is_exited(arg2), 6);
+        assert!(arg2.referrer != @0x0 && arg3.owner == arg2.referrer, 11);
+        let (v0, v1) = credit_static_for_day(arg1, arg2, arg4, arg5);
+        if (v0 == 0) {
+            return
+        };
+        pay_referral_from_dynamic(arg1, arg2, arg3, arg4, v1);
+    }
+
+    public fun allocate_dynamic(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &mut MinerPosition, arg3: u64) {
+        abort 12
+    }
+
+    public fun allocate_dynamic_for_member(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg2: &mut MiningPool, arg3: &mut MinerPosition, arg4: u64, arg5: u64, arg6: u64) {
+        abort 12
+    }
+
+    public fun allocate_signed_cycle_member(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &mut MinerPosition, arg3: &mut DynamicCycle) {
+        let v0 = if (arg3.pool == 0x2::object::id<MiningPool>(arg1)) {
+            if (arg3.period == arg1.last_release_day) {
+                arg3.sealed
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v0, 12);
+        let v1 = arg2.vault_share_id;
+        let v2 = 0x2::table::borrow_mut<0x2::object::ID, MemberPerformance>(&mut arg3.rows, v1);
+        assert!(v2.position_id == 0x2::object::id<MinerPosition>(arg2), 12);
+        assert!(!v2.applied && arg2.last_dynamic_release_day < arg3.period, 7);
+        assert!(v2.level > 0 && !is_exited(arg2), 6);
+        let v3 = (v2.level as u64);
+        let (_, _, v6) = same_level_member_share(*0x1::vector::borrow<u64>(&arg3.budget, v3), *0x1::vector::borrow<u64>(&arg3.counts, v3), v2.area_usd, *0x1::vector::borrow<u64>(&arg3.performance, v3));
+        let v7 = remaining_gross_credit(arg2, arg1, arg2.pending_static + arg2.pending_dynamic);
+        let v8 = if (v6 > v7) {
+            v7
+        } else {
+            v6
+        };
+        assert!(v8 > 0 && 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.dynamic_pool) >= v8, 3);
+        v2.applied = true;
+        arg2.last_dynamic_release_day = arg3.period;
+        0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.payable, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.dynamic_pool, v8));
+        arg2.pending_dynamic = arg2.pending_dynamic + v8;
+        arg3.applied_count = arg3.applied_count + 1;
+        emit_reward(arg2, 0, 0, 0, v8, 0);
+        let v9 = DynamicApplied{
+            cycle    : 0x2::object::id<DynamicCycle>(arg3),
+            share    : v1,
+            position : 0x2::object::id<MinerPosition>(arg2),
+            period   : arg3.period,
+            gross    : v8,
+        };
+        0x2::event::emit<DynamicApplied>(v9);
+    }
+
+    public fun begin_cycle(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg3: &mut 0x2::tx_context::TxContext) {
+        let v0 = arg1.last_release_day;
+        assert!(v0 > arg1.last_snapshot_day && arg1.release_members > 0, 7);
+        arg1.last_snapshot_day = v0;
+        let (v1, v2, v3, v4, v5, _, _, _, _, _) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::levels(arg2);
+        let v11 = vector[0];
+        let v12 = 1;
+        while (v12 <= 5) {
+            0x1::vector::push_back<u64>(&mut v11, level_pool_amount(arg1, arg2, v12));
+            v12 = v12 + 1;
+        };
+        let v13 = 0x1::vector::empty<u64>();
+        let v14 = &mut v13;
+        0x1::vector::push_back<u64>(v14, v1);
+        0x1::vector::push_back<u64>(v14, v2);
+        0x1::vector::push_back<u64>(v14, v3);
+        0x1::vector::push_back<u64>(v14, v4);
+        0x1::vector::push_back<u64>(v14, v5);
+        let v15 = DynamicCycle{
+            id               : 0x2::object::new(arg3),
+            pool             : 0x2::object::id<MiningPool>(arg1),
+            period           : v0,
+            expected_members : arg1.release_members,
+            observed         : 0,
+            opened_by        : 0x2::tx_context::sender(arg3),
+            sealed           : false,
+            budget           : v11,
+            thresholds       : v13,
+            counts           : vector[0, 0, 0, 0, 0, 0],
+            performance      : vector[0, 0, 0, 0, 0, 0],
+            rows             : 0x2::table::new<0x2::object::ID, MemberPerformance>(arg3),
+            applied_count    : 0,
+            qualifying_count : 0,
+            finalized        : false,
+        };
+        0x2::transfer::share_object<DynamicCycle>(v15);
+    }
+
+    fun budget_snapshot_ready(arg0: &MiningPool) : bool {
+        if (arg0.day_effective > 0) {
+            if (arg0.last_effective_snapshot_day == arg0.last_release_day) {
+                arg0.last_release_day > 0
+            } else {
+                false
+            }
+        } else {
+            false
+        }
+    }
+
+    fun calc_level_by_area(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: u64) : u8 {
+        let (v0, v1, v2, v3, v4, _, _, _, _, _) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::levels(arg0);
+        if (arg1 >= v4) {
+            5
+        } else if (arg1 >= v3) {
+            4
+        } else if (arg1 >= v2) {
+            3
+        } else if (arg1 >= v1) {
+            2
+        } else if (arg1 >= v0) {
+            1
+        } else {
+            0
+        }
+    }
+
+    fun cap_usd(arg0: &MinerPosition) : u64 {
+        mul_div(arg0.principal_usd, arg0.exit_x100, 100)
+    }
+
+    public fun claim(arg0: &mut MiningPool, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg2: &mut MinerPosition, arg3: &mut 0x2::tx_context::TxContext) : 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN> {
+        claim_internal(arg0, arg1, arg2, true, arg3)
+    }
+
+    public fun claim_and_exit_vault(arg0: &mut MiningPool, arg1: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::InsuranceVault, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg3: &mut MinerPosition, arg4: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare, arg5: &mut 0x2::tx_context::TxContext) : (0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>, 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>) {
+        assert!(arg3.owner == 0x2::tx_context::sender(arg5), 2);
+        let v0 = claim_internal(arg0, arg2, arg3, false, arg5);
+        (v0, exit_vault_at(arg1, arg2, arg3, arg4, arg0, arg5))
+    }
+
+    public fun claim_fee_bps() : u64 {
+        1000
+    }
+
+    public fun claim_fee_split_bps() : (u64, u64, u64) {
+        (300, 300, 400)
+    }
+
+    fun claim_internal(arg0: &mut MiningPool, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg2: &mut MinerPosition, arg3: bool, arg4: &mut 0x2::tx_context::TxContext) : 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN> {
+        assert!(arg2.owner == 0x2::tx_context::sender(arg4), 2);
+        assert!(!arg2.exited && !arg2.insurance_exited, 6);
+        let v0 = arg2.pending_static + arg2.pending_dynamic;
+        assert!(v0 > 0, 3);
+        assert!(0x2::table::contains<0x2::object::ID, u64>(&arg0.member_order, arg2.vault_share_id), 9);
+        let v1 = remaining_net_tokens(arg2, arg0);
+        let (_, _, _, _, v6) = split_claim_fee(arg1, v0);
+        let v7 = if (v6 <= v1) {
+            v0
+        } else {
+            let v8 = 0;
+            let v9 = v0;
+            while (v9 - v8 > 1) {
+                v9 = v8 + (v9 - v8) / 2;
+                let (_, _, _, _, v14) = split_claim_fee(arg1, v9);
+                if (v14 <= v1) {
+                    v8 = v9;
+                    continue
+                };
+            };
+            assert!(v1 > 0, 3);
+            v8
+        };
+        let v15 = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.payable);
+        assert!(v15 + 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.reserve) >= v7, 3);
+        let (v16, v17, v18, v19, v20) = split_claim_fee(arg1, v7);
+        let v21 = if (v15 >= v7) {
+            v7
+        } else {
+            v15
+        };
+        let v22 = v7 - v21;
+        let v23 = if (v21 > 0) {
+            0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg0.payable, v21)
+        } else {
+            0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>()
+        };
+        let v24 = v23;
+        if (v22 > 0) {
+            0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v24, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg0.reserve, v22));
+        };
+        if (v17 > 0) {
+            0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg0.claim_v1_reserve, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v24, v17));
+        };
+        if (v18 > 0) {
+            0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg0.claim_mcap_reserve, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v24, v18));
+        };
+        if (v19 > 0) {
+            0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg0.reverse_insurance, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v24, v19));
+        };
+        arg0.total_claim_fee = arg0.total_claim_fee + v16;
+        arg2.claimed_gross = arg2.claimed_gross + v7;
+        arg2.claimed = arg2.claimed + v20;
+        let v25 = ClaimFractionKey{share: arg2.vault_share_id};
+        if (!0x2::dynamic_field::exists_<ClaimFractionKey>(&arg0.id, v25)) {
+            0x2::dynamic_field::add<ClaimFractionKey, u64>(&mut arg0.id, v25, 0);
+        };
+        let v26 = 0x2::dynamic_field::borrow_mut<ClaimFractionKey, u64>(&mut arg0.id, v25);
+        let v27 = (v20 as u128) * (arg0.usd_e6_per_token as u128) + (*v26 as u128);
+        arg2.claimed_usd = arg2.claimed_usd + ((v27 / (1000000 as u128)) as u64);
+        *v26 = ((v27 % (1000000 as u128)) as u64);
+        let v28 = 0x1::u64::min(arg2.pending_static, v7);
+        arg2.pending_static = arg2.pending_static - v28;
+        arg2.pending_dynamic = arg2.pending_dynamic - v7 - v28;
+        if (arg2.claimed_usd >= cap_usd(arg2)) {
+            arg2.pending_static = 0;
+            arg2.pending_dynamic = 0;
+            arg2.exited = true;
+        };
+        let v29 = ClaimedEvent{
+            user       : 0x2::tx_context::sender(arg4),
+            gross      : v7,
+            fee        : v16,
+            net        : v20,
+            to_v1      : v17,
+            to_mcap    : v18,
+            to_reverse : v19,
+        };
+        0x2::event::emit<ClaimedEvent>(v29);
+        0x2::coin::from_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(v24, arg4)
+    }
+
+    public fun claim_mcap_balance(arg0: &MiningPool) : u64 {
+        0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.claim_mcap_reserve)
+    }
+
+    public fun claim_v1_balance(arg0: &MiningPool) : u64 {
+        0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.claim_v1_reserve)
+    }
+
+    fun claimed_fraction(arg0: &MinerPosition, arg1: &MiningPool) : u64 {
+        let v0 = ClaimFractionKey{share: arg0.vault_share_id};
+        if (0x2::dynamic_field::exists_<ClaimFractionKey>(&arg1.id, v0)) {
+            *0x2::dynamic_field::borrow<ClaimFractionKey, u64>(&arg1.id, v0)
+        } else {
+            0
+        }
+    }
+
+    fun configured_static_on_pool_bps(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig) : u64 {
+        let (v0, _, _, _) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::rewards(arg0);
+        v0
+    }
+
+    fun credit_static_for_day(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: &mut MinerPosition, arg2: &mut MiningPool, arg3: &0x2::clock::Clock) : (u64, u64) {
+        if (arg1.pool_round != arg2.warehouse.current_round) {
+            return credit_static_from_archived(arg0, arg1, arg2, arg3)
+        };
+        if (arg2.last_release_day > 0) {
+            assert!(budget_snapshot_ready(arg2), 13);
+        };
+        assert!(0x2::clock::timestamp_ms(arg3) / 86400000 > arg1.last_settled_day, 7);
+        arg1.last_settled_day = arg1.last_settled_day + 1;
+        let v0 = budget_snapshot_ready(arg2);
+        let v1 = if (v0) {
+            static_share_from_budget(arg2, arg1.pool_principal)
+        } else {
+            static_daily_for_pool_principal(arg0, arg1.pool_principal)
+        };
+        let v2 = v1;
+        let v3 = 0;
+        if (!v0 && arg1.newbie_days_left > 0) {
+            let v4 = newbie_hashpower_bonus(arg0, arg1.pool_principal);
+            v3 = v4;
+            v2 = v1 + v4;
+            arg1.newbie_days_left = arg1.newbie_days_left - 1;
+        } else if (v0 && arg1.newbie_days_left > 0) {
+            arg1.newbie_days_left = arg1.newbie_days_left - 1;
+        };
+        let v5 = remaining_gross_credit(arg1, arg2, arg1.pending_static + arg1.pending_dynamic);
+        let v6 = if (v2 > v5) {
+            v5
+        } else {
+            v2
+        };
+        let v7 = v6;
+        if (v6 == 0) {
+            return (0, 0)
+        };
+        if (v0) {
+            let v8 = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg2.static_budget);
+            if (v6 > v8) {
+                v7 = v8;
+            };
+            if (v7 > 0) {
+                0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg2.payable, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg2.static_budget, v7));
+            };
+        };
+        if (v7 == 0) {
+            return (0, 0)
+        };
+        arg1.pending_static = arg1.pending_static + v7;
+        arg2.total_static = arg2.total_static + v7;
+        let v9 = if (v0) {
+            v7
+        } else {
+            referral_eligible_static(v2 - v3, v7)
+        };
+        let v10 = if (v7 > v9) {
+            v7 - v9
+        } else {
+            0
+        };
+        emit_reward(arg1, v9, v10, 0, 0, 0);
+        (v7, v9)
+    }
+
+    fun credit_static_from_archived(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: &mut MinerPosition, arg2: &mut MiningPool, arg3: &0x2::clock::Clock) : (u64, u64) {
+        assert!(0x2::table::contains<u64, ArchivedWarehouse>(&arg2.warehouse.archived, arg1.pool_round), 16);
+        let v0 = 0x2::table::borrow<u64, ArchivedWarehouse>(&arg2.warehouse.archived, arg1.pool_round);
+        let v1 = if (v0.day_effective > 0) {
+            if (v0.last_effective_snapshot_day == v0.last_release_day) {
+                v0.last_release_day > 0
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        if (v0.last_release_day > 0) {
+            assert!(v1, 13);
+        };
+        assert!(0x2::clock::timestamp_ms(arg3) / 86400000 > arg1.last_settled_day, 7);
+        arg1.last_settled_day = arg1.last_settled_day + 1;
+        let v2 = if (v1) {
+            mul_div(v0.day_static_budget, arg1.pool_principal, v0.day_effective)
+        } else {
+            static_daily_for_pool_principal(arg0, arg1.pool_principal)
+        };
+        let v3 = v2;
+        let v4 = 0;
+        if (!v1 && arg1.newbie_days_left > 0) {
+            let v5 = newbie_hashpower_bonus(arg0, arg1.pool_principal);
+            v4 = v5;
+            v3 = v2 + v5;
+            arg1.newbie_days_left = arg1.newbie_days_left - 1;
+        } else if (v1 && arg1.newbie_days_left > 0) {
+            arg1.newbie_days_left = arg1.newbie_days_left - 1;
+        };
+        let v6 = remaining_gross_credit(arg1, arg2, arg1.pending_static + arg1.pending_dynamic);
+        let v7 = if (v3 > v6) {
+            v6
+        } else {
+            v3
+        };
+        let v8 = v7;
+        if (v7 == 0) {
+            return (0, 0)
+        };
+        if (v1) {
+            let v9 = 0x2::table::borrow_mut<u64, ArchivedWarehouse>(&mut arg2.warehouse.archived, arg1.pool_round);
+            let v10 = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&v9.static_budget);
+            if (v7 > v10) {
+                v8 = v10;
+            };
+            let v11 = if (v8 > 0) {
+                0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v9.static_budget, v8)
+            } else {
+                0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>()
+            };
+            if (v8 > 0) {
+                0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg2.payable, v11);
+            } else {
+                0x2::balance::destroy_zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(v11);
+            };
+        };
+        if (v8 == 0) {
+            return (0, 0)
+        };
+        arg1.pending_static = arg1.pending_static + v8;
+        arg2.total_static = arg2.total_static + v8;
+        let v12 = if (v1) {
+            v8
+        } else {
+            referral_eligible_static(v3 - v4, v8)
+        };
+        let v13 = if (v8 > v12) {
+            v8 - v12
+        } else {
+            0
+        };
+        emit_reward(arg1, v12, v13, 0, 0, 0);
+        (v8, v12)
+    }
+
+    public fun current_warehouse_round(arg0: &MiningPool) : u64 {
+        arg0.warehouse.current_round
+    }
+
+    public fun daily_release_bps(arg0: &MiningPool) : u64 {
+        arg0.daily_release_bps
+    }
+
+    public fun day_effective(arg0: &MiningPool) : u64 {
+        arg0.day_effective
+    }
+
+    public fun day_static_budget(arg0: &MiningPool) : u64 {
+        arg0.day_static_budget
+    }
+
+    public fun default_daily_release_bps() : u64 {
+        442
+    }
+
+    public fun direct_static_bps() : u64 {
+        2000
+    }
+
+    public fun direct_static_reward(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: u64) : u64 {
+        let (_, v1, _, _) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::rewards(arg0);
+        mul_div(arg1, v1, 10000)
+    }
+
+    public fun distribute_node_fee(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &mut NodeSeat, arg3: &mut 0x2::tx_context::TxContext) {
+        let v0 = take_node_fee(arg0, arg1, arg2, arg3);
+        0x2::transfer::public_transfer<0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>>(v0, arg2.owner);
+    }
+
+    public fun dynamic_equal_bps() : u64 {
+        4000
+    }
+
+    public fun dynamic_pool_balance(arg0: &MiningPool) : u64 {
+        0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.dynamic_pool)
+    }
+
+    public fun dynamic_weighted_bps() : u64 {
+        6000
+    }
+
+    fun emit_reward(arg0: &MinerPosition, arg1: u64, arg2: u64, arg3: u64, arg4: u64, arg5: u64) {
+        let v0 = RewardCredited{
+            owner                : arg0.owner,
+            position_id          : 0x2::object::id<MinerPosition>(arg0),
+            static_base          : arg1,
+            newbie_bonus         : arg2,
+            referral_bonus       : arg3,
+            dynamic_reward       : arg4,
+            reverse_compensation : arg5,
+        };
+        0x2::event::emit<RewardCredited>(v0);
+    }
+
+    public fun enroll_node(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &mut NodeSeat, arg3: &mut 0x2::tx_context::TxContext) {
+        let v0 = NodeRegistryKey{dummy_field: false};
+        if (!0x2::dynamic_field::exists_<NodeRegistryKey>(&arg1.id, v0)) {
+            let v1 = NodeRegistry{
+                seats      : 0x2::table::new<address, 0x2::object::ID>(arg3),
+                unfinished : 0,
+            };
+            0x2::dynamic_field::add<NodeRegistryKey, NodeRegistry>(&mut arg1.id, v0, v1);
+        };
+        let v2 = 0x2::dynamic_field::borrow_mut<NodeRegistryKey, NodeRegistry>(&mut arg1.id, v0);
+        let v3 = if (!0x2::table::contains<address, 0x2::object::ID>(&v2.seats, arg2.owner)) {
+            let v4 = NodeFractionKey{dummy_field: false};
+            !0x2::dynamic_field::exists_<NodeFractionKey>(&arg2.id, v4)
+        } else {
+            false
+        };
+        assert!(v3, 18);
+        0x2::table::add<address, 0x2::object::ID>(&mut v2.seats, arg2.owner, 0x2::object::id<NodeSeat>(arg2));
+        arg2.cap_usd = 300000000000;
+        let v5 = NodeFractionKey{dummy_field: false};
+        0x2::dynamic_field::add<NodeFractionKey, u64>(&mut arg2.id, v5, 0);
+        if (arg2.claimed_usd < 300000000000) {
+            v2.unfinished = v2.unfinished + 1;
+        };
+    }
+
+    public fun exit_cap(arg0: &MinerPosition) : u64 {
+        0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::tokens_of(cap_usd(arg0), 1000000)
+    }
+
+    public fun exit_vault(arg0: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::InsuranceVault, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg2: &mut MinerPosition, arg3: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare, arg4: &mut 0x2::tx_context::TxContext) : 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN> {
+        abort 20
+    }
+
+    public fun exit_vault_at(arg0: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::InsuranceVault, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg2: &mut MinerPosition, arg3: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare, arg4: &MiningPool, arg5: &mut 0x2::tx_context::TxContext) : 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN> {
+        assert!(0x2::table::contains<0x2::object::ID, u64>(&arg4.member_order, arg2.vault_share_id), 9);
+        assert!(arg2.owner == 0x2::tx_context::sender(arg5), 2);
+        assert!(0x2::object::id<0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare>(arg3) == arg2.vault_share_id, 9);
+        assert!(arg2.pending_static == 0 && arg2.pending_dynamic == 0, 8);
+        let (_, _, _, _) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::claim_rules(arg1);
+        arg2.insurance_exited = true;
+        arg2.exited = true;
+        0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::settle_personal_exit(arg0, arg3, arg2.principal_usd, arg2.claimed_usd, claimed_fraction(arg2, arg4), arg4.usd_e6_per_token, arg5)
+    }
+
+    public fun fund_alloc_bps() : (u64, u64, u64) {
+        (5000, 4500, 500)
+    }
+
+    fun gross_for_net(arg0: u64) : u64 {
+        if (arg0 == 0) {
+            return 0
+        };
+        let v0 = mul_div(arg0, 10000, 10000 - 300 + 300 + 400);
+        let v1 = v0;
+        if (v0 < arg0) {
+            v1 = arg0;
+        };
+        while (net_of_const(v1) < arg0) {
+            v1 = v1 + 1;
+        };
+        while (v1 > 0 && net_of_const(v1 - 1) >= arg0) {
+            v1 = v1 - 1;
+        };
+        v1
+    }
+
+    fun init(arg0: &mut 0x2::tx_context::TxContext) {
+        let v0 = CycleReviewCap{id: 0x2::object::new(arg0)};
+        0x2::transfer::transfer<CycleReviewCap>(v0, 0x2::tx_context::sender(arg0));
+        let v1 = PoolLevels{
+            v1_area_usd  : 3000,
+            v2_area_usd  : 10000,
+            v3_area_usd  : 50000,
+            v4_area_usd  : 300000,
+            v5_area_usd  : 2000000,
+            v1_share_bps : 4500,
+            v2_share_bps : 2500,
+            v3_share_bps : 1500,
+            v4_share_bps : 1000,
+            v5_share_bps : 500,
+        };
+        let v2 = WarehouseState{
+            current_round      : 1,
+            current_sealed     : false,
+            sealed_static_bps  : 0,
+            sealed_dynamic_bps : 0,
+            sealed_ops_bps     : 0,
+            sealed_ms          : 0,
+            sealed_by          : @0x0,
+            opened_ms          : 0,
+            opened_by          : @0x0,
+            archived           : 0x2::table::new<u64, ArchivedWarehouse>(arg0),
+        };
+        let v3 = MiningPool{
+            id                          : 0x2::object::new(arg0),
+            reserve                     : 0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(),
+            dynamic_pool                : 0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(),
+            static_budget               : 0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(),
+            ops_reserve                 : 0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(),
+            claim_v1_reserve            : 0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(),
+            claim_mcap_reserve          : 0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(),
+            reverse_insurance           : 0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(),
+            usd_e6_per_token            : 1000000,
+            quote_ms                    : 0,
+            payable                     : 0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(),
+            day_effective               : 0,
+            day_static_budget           : 0,
+            last_effective_snapshot_day : 0,
+            daily_release_bps           : 442,
+            levels                      : v1,
+            total_static                : 0,
+            total_dynamic               : 0,
+            total_ops                   : 0,
+            total_claim_fee             : 0,
+            participants                : 0,
+            member_order                : 0x2::table::new<0x2::object::ID, u64>(arg0),
+            release_members             : 0,
+            last_snapshot_day           : 0,
+            last_joiner                 : @0x0,
+            last_release_day            : 0,
+            warehouse                   : v2,
+        };
+        0x2::transfer::share_object<MiningPool>(v3);
+    }
+
+    public fun is_exited(arg0: &MinerPosition) : bool {
+        if (arg0.exited) {
+            true
+        } else if (arg0.insurance_exited) {
+            true
+        } else {
+            arg0.claimed_usd >= cap_usd(arg0)
+        }
+    }
+
+    public fun is_star_member(arg0: &MinerPosition) : bool {
+        qualifies_star(arg0.valid_invites, arg0.network_usd)
+    }
+
+    public fun is_valid_account(arg0: u64, arg1: u64) : bool {
+        arg0 >= 10 && arg1 >= 1000
+    }
+
+    fun join_internal(arg0: &mut MiningPool, arg1: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::InsuranceVault, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg3: 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>, arg4: &0x2::clock::Clock, arg5: bool, arg6: &mut 0x2::tx_context::TxContext) : (MinerPosition, 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare) {
+        let v0 = 0x2::coin::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg3);
+        assert!(v0 > 0, 4);
+        assert!(!arg0.warehouse.current_sealed, 14);
+        let (v1, v2, _) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::fund_alloc(arg2);
+        let v4 = mul_div(v0, v2, 10000);
+        let v5 = mul_div(v0, v1, 10000);
+        let v6 = 0x2::coin::into_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(arg3);
+        let v7 = 0x2::coin::from_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v6, v5), arg6);
+        0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg0.reserve, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v6, v4));
+        pay_ops_to_wallet(arg0, arg2, v6, v0 - v4 - v5, arg6);
+        let v8 = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::deposit_position(arg1, v7, arg0.usd_e6_per_token, arg6);
+        arg0.participants = arg0.participants + 1;
+        0x2::table::add<0x2::object::ID, u64>(&mut arg0.member_order, 0x2::object::id<0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare>(&v8), arg0.participants);
+        let v9 = 0x2::tx_context::sender(arg6);
+        arg0.last_joiner = v9;
+        let v10 = JoinedEvent{
+            user           : v9,
+            amount         : v0,
+            pool_principal : v4,
+            level          : 0,
+        };
+        0x2::event::emit<JoinedEvent>(v10);
+        let v11 = MinerPosition{
+            id                       : 0x2::object::new(arg6),
+            owner                    : v9,
+            vault_share_id           : 0x2::object::id<0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare>(&v8),
+            principal                : v0,
+            principal_usd            : 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::usd_of(v0, arg0.usd_e6_per_token),
+            claimed_usd              : 0,
+            pool_principal           : v4,
+            claimed_gross            : 0,
+            claimed                  : 0,
+            level                    : 0,
+            exit_x100                : 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::exit_x100(arg2),
+            exited                   : false,
+            insurance_exited         : false,
+            pending_static           : 0,
+            pending_dynamic          : 0,
+            valid_invites            : 0,
+            holding_usd              : 0,
+            network_usd              : 0,
+            small_area_usd           : 0,
+            referrer                 : @0x0,
+            warehouse_round          : 1,
+            pool_round               : arg0.warehouse.current_round,
+            next_opened              : false,
+            newbie_days_left         : newbie_days_from_config(arg2),
+            last_settled_day         : 0x2::clock::timestamp_ms(arg4) / 86400000,
+            last_dynamic_release_day : 0,
+        };
+        (v11, v8)
+    }
+
+    public fun join_shared(arg0: &mut MiningPool, arg1: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::InsuranceVault, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg3: 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>, arg4: address, arg5: &0x2::clock::Clock, arg6: &mut 0x2::tx_context::TxContext) : 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare {
+        let (v0, v1) = join(arg0, arg1, arg2, arg3, arg5, arg6);
+        let v2 = v1;
+        let v3 = v0;
+        if (arg4 != @0x0) {
+            let v4 = &mut v3;
+            set_referrer(v4, arg4, arg6);
+        };
+        let v5 = SharedPositionCreated{
+            owner       : v3.owner,
+            position_id : 0x2::object::id<MinerPosition>(&v3),
+            share_id    : 0x2::object::id<0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare>(&v2),
+            round       : v3.warehouse_round,
+        };
+        0x2::event::emit<SharedPositionCreated>(v5);
+        0x2::transfer::share_object<MinerPosition>(v3);
+        v2
+    }
+
+    public fun last_effective_snapshot_day(arg0: &MiningPool) : u64 {
+        arg0.last_effective_snapshot_day
+    }
+
+    public fun level_pool_amount(arg0: &MiningPool, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg2: u8) : u64 {
+        mul_div(0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.dynamic_pool), level_share_bps(arg1, arg2), 10000)
+    }
+
+    fun level_share_bps(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: u8) : u64 {
+        let (_, _, _, _, _, v5, v6, v7, v8, v9) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::levels(arg0);
+        if (arg1 == 1) {
+            v5
+        } else if (arg1 == 2) {
+            v6
+        } else if (arg1 == 3) {
+            v7
+        } else if (arg1 == 4) {
+            v8
+        } else if (arg1 == 5) {
+            v9
+        } else {
+            0
+        }
+    }
+
+    fun live_release_bps(arg0: &MiningPool, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig) : (u64, u64, u64, u64) {
+        if (arg0.warehouse.current_sealed) {
+            (arg0.warehouse.sealed_ops_bps + arg0.warehouse.sealed_static_bps + arg0.warehouse.sealed_dynamic_bps, arg0.warehouse.sealed_ops_bps, arg0.warehouse.sealed_static_bps, arg0.warehouse.sealed_dynamic_bps)
+        } else {
+            0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::daily_release(arg1)
+        }
+    }
+
+    public fun migrate_owned_position(arg0: MinerPosition, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare, arg2: &mut 0x2::tx_context::TxContext) {
+        assert!(arg0.owner == 0x2::tx_context::sender(arg2), 2);
+        assert!(0x2::object::id<0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare>(arg1) == arg0.vault_share_id, 9);
+        let MinerPosition {
+            id                       : v0,
+            owner                    : v1,
+            vault_share_id           : v2,
+            principal                : v3,
+            principal_usd            : v4,
+            claimed_usd              : v5,
+            pool_principal           : v6,
+            claimed_gross            : v7,
+            claimed                  : v8,
+            level                    : v9,
+            exit_x100                : v10,
+            exited                   : v11,
+            insurance_exited         : v12,
+            pending_static           : v13,
+            pending_dynamic          : v14,
+            valid_invites            : v15,
+            holding_usd              : v16,
+            network_usd              : v17,
+            small_area_usd           : v18,
+            referrer                 : v19,
+            warehouse_round          : v20,
+            pool_round               : v21,
+            next_opened              : v22,
+            newbie_days_left         : v23,
+            last_settled_day         : v24,
+            last_dynamic_release_day : v25,
+        } = arg0;
+        0x2::object::delete(v0);
+        let v26 = MinerPosition{
+            id                       : 0x2::object::new(arg2),
+            owner                    : v1,
+            vault_share_id           : v2,
+            principal                : v3,
+            principal_usd            : v4,
+            claimed_usd              : v5,
+            pool_principal           : v6,
+            claimed_gross            : v7,
+            claimed                  : v8,
+            level                    : v9,
+            exit_x100                : v10,
+            exited                   : v11,
+            insurance_exited         : v12,
+            pending_static           : v13,
+            pending_dynamic          : v14,
+            valid_invites            : v15,
+            holding_usd              : v16,
+            network_usd              : v17,
+            small_area_usd           : v18,
+            referrer                 : v19,
+            warehouse_round          : v20,
+            pool_round               : v21,
+            next_opened              : v22,
+            newbie_days_left         : v23,
+            last_settled_day         : v24,
+            last_dynamic_release_day : v25,
+        };
+        let v27 = PositionMigrated{
+            owner           : v1,
+            old_position_id : 0x2::object::id<MinerPosition>(&arg0),
+            new_position_id : 0x2::object::id<MinerPosition>(&v26),
+            share_id        : v2,
+        };
+        0x2::event::emit<PositionMigrated>(v27);
+        0x2::transfer::share_object<MinerPosition>(v26);
+    }
+
+    fun mul_div(arg0: u64, arg1: u64, arg2: u64) : u64 {
+        (((arg0 as u128) * (arg1 as u128) / (arg2 as u128)) as u64)
+    }
+
+    fun net_of_const(arg0: u64) : u64 {
+        arg0 - mul_div(arg0, 300, 10000) + mul_div(arg0, 300, 10000) + mul_div(arg0, 400, 10000)
+    }
+
+    public fun newbie_days() : u64 {
+        10
+    }
+
+    fun newbie_days_from_config(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig) : u64 {
+        let (_, _, _, v3) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::rewards(arg0);
+        v3
+    }
+
+    public fun newbie_hash_bps() : u64 {
+        10
+    }
+
+    public fun newbie_hashpower_bonus(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: u64) : u64 {
+        let (_, _, v2, _) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::rewards(arg0);
+        mul_div(arg1, v2, 10000)
+    }
+
+    public fun node_cap_usd() : u64 {
+        300000000000
+    }
+
+    public fun node_claimed_usd(arg0: &NodeSeat) : u64 {
+        arg0.claimed_usd
+    }
+
+    public fun node_pool_balance(arg0: &MiningPool) : u64 {
+        0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.reverse_insurance)
+    }
+
+    public fun open_next_pool_warehouse(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &0x2::clock::Clock, arg3: &0x2::tx_context::TxContext) {
+        assert!(arg1.warehouse.current_sealed, 15);
+        let v0 = 0x2::tx_context::sender(arg3);
+        let v1 = 0x2::clock::timestamp_ms(arg2);
+        let v2 = ArchivedWarehouse{
+            reserve                     : 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.reserve, 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.reserve)),
+            static_budget               : 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.static_budget, 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.static_budget)),
+            dynamic_pool                : 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.dynamic_pool, 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.dynamic_pool)),
+            last_release_day            : arg1.last_release_day,
+            day_effective               : arg1.day_effective,
+            day_static_budget           : arg1.day_static_budget,
+            last_effective_snapshot_day : arg1.last_effective_snapshot_day,
+            static_bps                  : arg1.warehouse.sealed_static_bps,
+            dynamic_bps                 : arg1.warehouse.sealed_dynamic_bps,
+            ops_bps                     : arg1.warehouse.sealed_ops_bps,
+            sealed_ms                   : arg1.warehouse.sealed_ms,
+            sealed_by                   : arg1.warehouse.sealed_by,
+        };
+        0x2::table::add<u64, ArchivedWarehouse>(&mut arg1.warehouse.archived, arg1.warehouse.current_round, v2);
+        arg1.warehouse.current_round = arg1.warehouse.current_round + 1;
+        arg1.warehouse.current_sealed = false;
+        arg1.warehouse.sealed_static_bps = 0;
+        arg1.warehouse.sealed_dynamic_bps = 0;
+        arg1.warehouse.sealed_ops_bps = 0;
+        arg1.warehouse.sealed_ms = 0;
+        arg1.warehouse.sealed_by = @0x0;
+        arg1.warehouse.opened_ms = v1;
+        arg1.warehouse.opened_by = v0;
+        arg1.last_release_day = 0;
+        arg1.day_effective = 0;
+        arg1.day_static_budget = 0;
+        arg1.last_effective_snapshot_day = 0;
+        arg1.last_snapshot_day = 0;
+        arg1.release_members = 0;
+        let v3 = WarehouseOpened{
+            round    : arg1.warehouse.current_round,
+            operator : v0,
+            at_ms    : v1,
+        };
+        0x2::event::emit<WarehouseOpened>(v3);
+    }
+
+    public fun open_next_shared(arg0: &mut MiningPool, arg1: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::InsuranceVault, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg3: &mut MinerPosition, arg4: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare, arg5: 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>, arg6: &0x2::clock::Clock, arg7: &mut 0x2::tx_context::TxContext) : 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare {
+        let (v0, v1) = open_next_warehouse(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+        let v2 = v1;
+        let v3 = v0;
+        let v4 = SharedPositionCreated{
+            owner       : v3.owner,
+            position_id : 0x2::object::id<MinerPosition>(&v3),
+            share_id    : 0x2::object::id<0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare>(&v2),
+            round       : v3.warehouse_round,
+        };
+        0x2::event::emit<SharedPositionCreated>(v4);
+        0x2::transfer::share_object<MinerPosition>(v3);
+        v2
+    }
+
+    public fun open_next_warehouse(arg0: &mut MiningPool, arg1: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::InsuranceVault, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg3: &mut MinerPosition, arg4: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare, arg5: 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>, arg6: &0x2::clock::Clock, arg7: &mut 0x2::tx_context::TxContext) : (MinerPosition, 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare) {
+        assert!(arg3.owner == 0x2::tx_context::sender(arg7), 2);
+        assert!(is_exited(arg3), 6);
+        assert!(!arg3.next_opened, 10);
+        assert!(0x2::object::id<0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare>(arg4) == arg3.vault_share_id, 9);
+        assert!(arg3.pending_static == 0 && arg3.pending_dynamic == 0, 8);
+        let (v0, v1) = join_internal(arg0, arg1, arg2, arg5, arg6, false, arg7);
+        let v2 = v0;
+        v2.warehouse_round = arg3.warehouse_round + 1;
+        v2.newbie_days_left = 0;
+        v2.referrer = arg3.referrer;
+        v2.level = arg3.level;
+        v2.valid_invites = arg3.valid_invites;
+        v2.holding_usd = arg3.holding_usd;
+        v2.network_usd = arg3.network_usd;
+        v2.small_area_usd = arg3.small_area_usd;
+        arg3.next_opened = true;
+        (v2, v1)
+    }
+
+    public fun ops_reserve_balance(arg0: &MiningPool) : u64 {
+        0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.ops_reserve)
+    }
+
+    public fun ops_share_bps() : u64 {
+        500
+    }
+
+    public fun pay_from_reverse_insurance(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64, arg3: &mut 0x2::tx_context::TxContext) : 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN> {
+        abort 18
+    }
+
+    public fun pay_node_fee(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &mut NodeSeat, arg3: &mut 0x2::tx_context::TxContext) : 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN> {
+        assert!(0x2::tx_context::sender(arg3) == arg2.owner, 2);
+        take_node_fee(arg0, arg1, arg2, arg3)
+    }
+
+    fun pay_ops_to_wallet(arg0: &mut MiningPool, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg2: 0x2::balance::Balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>, arg3: u64, arg4: &mut 0x2::tx_context::TxContext) {
+        if (arg3 > 0) {
+            let v0 = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::ops_wallet(arg1);
+            assert!(v0 != @0x0, 17);
+            0x2::transfer::public_transfer<0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>>(0x2::coin::from_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(arg2, arg4), v0);
+            arg0.total_ops = arg0.total_ops + arg3;
+        } else {
+            0x2::balance::destroy_zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(arg2);
+        };
+    }
+
+    fun pay_referral_from_dynamic(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: &MinerPosition, arg2: &mut MinerPosition, arg3: &mut MiningPool, arg4: u64) {
+        let v0 = if (arg1.referrer == @0x0) {
+            true
+        } else if (arg2.owner != arg1.referrer) {
+            true
+        } else if (is_exited(arg2)) {
+            true
+        } else {
+            arg4 == 0
+        };
+        if (v0) {
+            return
+        };
+        let v1 = direct_static_reward(arg0, arg4);
+        let v2 = remaining_gross_credit(arg2, arg3, arg2.pending_static + arg2.pending_dynamic);
+        let v3 = if (v1 > v2) {
+            v2
+        } else {
+            v1
+        };
+        let v4 = v3;
+        if (v3 == 0) {
+            return
+        };
+        let v5 = if (arg1.pool_round == arg3.warehouse.current_round) {
+            budget_snapshot_ready(arg3)
+        } else if (0x2::table::contains<u64, ArchivedWarehouse>(&arg3.warehouse.archived, arg1.pool_round)) {
+            let v6 = 0x2::table::borrow<u64, ArchivedWarehouse>(&arg3.warehouse.archived, arg1.pool_round);
+            if (v6.day_effective > 0) {
+                if (v6.last_effective_snapshot_day == v6.last_release_day) {
+                    v6.last_release_day > 0
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        if (v5) {
+            let v7 = if (arg1.pool_round == arg3.warehouse.current_round) {
+                let v8 = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg3.dynamic_pool);
+                if (v3 > v8) {
+                    v4 = v8;
+                };
+                if (v4 == 0) {
+                    0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>()
+                } else {
+                    0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg3.dynamic_pool, v4)
+                }
+            } else {
+                let v9 = 0x2::table::borrow_mut<u64, ArchivedWarehouse>(&mut arg3.warehouse.archived, arg1.pool_round);
+                let v10 = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&v9.dynamic_pool);
+                if (v3 > v10) {
+                    v4 = v10;
+                };
+                if (v4 == 0) {
+                    0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>()
+                } else {
+                    0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v9.dynamic_pool, v4)
+                }
+            };
+            if (v4 == 0) {
+                0x2::balance::destroy_zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(v7);
+                return
+            };
+            0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg3.payable, v7);
+            arg2.pending_dynamic = arg2.pending_dynamic + v4;
+        } else {
+            arg2.pending_static = arg2.pending_static + v3;
+            arg3.total_static = arg3.total_static + v3;
+        };
+        emit_reward(arg2, 0, 0, v4, 0, 0);
+    }
+
+    public fun payable_balance(arg0: &MiningPool) : u64 {
+        0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.payable)
+    }
+
+    public fun pool_reserve(arg0: &MiningPool) : u64 {
+        0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.reserve)
+    }
+
+    public fun pool_round(arg0: &MinerPosition) : u64 {
+        arg0.pool_round
+    }
+
+    public fun pool_share_bps() : u64 {
+        4500
+    }
+
+    public fun position_claimed_usd(arg0: &MinerPosition) : u64 {
+        arg0.claimed_usd
+    }
+
+    public fun position_level(arg0: &MinerPosition) : u8 {
+        arg0.level
+    }
+
+    public fun position_owner(arg0: &MinerPosition) : address {
+        arg0.owner
+    }
+
+    public fun position_pending(arg0: &MinerPosition) : (u64, u64) {
+        (arg0.pending_static, arg0.pending_dynamic)
+    }
+
+    public fun position_pool_principal(arg0: &MinerPosition) : u64 {
+        arg0.pool_principal
+    }
+
+    public fun position_principal(arg0: &MinerPosition) : u64 {
+        arg0.principal
+    }
+
+    public fun position_principal_usd(arg0: &MinerPosition) : u64 {
+        arg0.principal_usd
+    }
+
+    public fun position_small_area(arg0: &MinerPosition) : u64 {
+        arg0.small_area_usd
+    }
+
+    public fun preview_daily_release(arg0: &MiningPool, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig) : (u64, u64, u64, u64) {
+        let (_, v1, v2, v3) = live_release_bps(arg0, arg1);
+        preview_release_of(0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.reserve), v1, v2, v3)
+    }
+
+    public fun preview_daily_release_at(arg0: &MiningPool, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg2: u64) : (u64, u64, u64, u64) {
+        if (arg2 == arg0.warehouse.current_round) {
+            preview_daily_release(arg0, arg1)
+        } else {
+            assert!(0x2::table::contains<u64, ArchivedWarehouse>(&arg0.warehouse.archived, arg2), 16);
+            let v4 = 0x2::table::borrow<u64, ArchivedWarehouse>(&arg0.warehouse.archived, arg2);
+            preview_release_of(0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&v4.reserve), v4.ops_bps, v4.static_bps, v4.dynamic_bps)
+        }
+    }
+
+    fun preview_release_of(arg0: u64, arg1: u64, arg2: u64, arg3: u64) : (u64, u64, u64, u64) {
+        let v0 = mul_div(arg0, arg1, 10000);
+        let v1 = mul_div(arg0, arg2, 10000);
+        let v2 = mul_div(arg0, arg3, 10000);
+        (v0 + v1 + v2, v0, v1, v2)
+    }
+
+    public fun preview_vault_exit(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: &MinerPosition, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare) : (u64, u64, u64) {
+        preview_vault_exit_at(arg0, arg1, arg2, 1000000)
+    }
+
+    public fun preview_vault_exit_at(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: &MinerPosition, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare, arg3: u64) : (u64, u64, u64) {
+        assert!(0x2::object::id<0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare>(arg2) == arg1.vault_share_id, 9);
+        0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::preview_personal_exit(arg2, arg1.principal_usd, arg1.claimed_usd, 0, arg3)
+    }
+
+    public fun preview_vault_exit_for_pool(arg0: &MinerPosition, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare, arg2: &MiningPool) : (u64, u64, u64) {
+        assert!(0x2::table::contains<0x2::object::ID, u64>(&arg2.member_order, arg0.vault_share_id) && 0x2::object::id<0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::VaultShare>(arg1) == arg0.vault_share_id, 9);
+        0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::preview_personal_exit(arg1, arg0.principal_usd, arg0.claimed_usd, claimed_fraction(arg0, arg2), arg2.usd_e6_per_token)
+    }
+
+    public fun qualifies_star(arg0: u64, arg1: u64) : bool {
+        qualifies_v1(arg0) && arg1 >= 1000
+    }
+
+    public fun qualifies_v1(arg0: u64) : bool {
+        arg0 >= 10
+    }
+
+    public fun referral_eligible_static(arg0: u64, arg1: u64) : u64 {
+        if (arg0 < arg1) {
+            arg0
+        } else {
+            arg1
+        }
+    }
+
+    public fun register_node(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: address, arg2: &mut 0x2::tx_context::TxContext) : NodeSeat {
+        NodeSeat{
+            id          : 0x2::object::new(arg2),
+            owner       : arg1,
+            claimed_usd : 0,
+            cap_usd     : 300000000000,
+        }
+    }
+
+    public fun register_pool_node(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: address, arg3: &mut 0x2::tx_context::TxContext) : NodeSeat {
+        let v0 = register_node(arg0, arg2, arg3);
+        let v1 = &mut v0;
+        enroll_node(arg0, arg1, v1, arg3);
+        v0
+    }
+
+    fun remaining_gross_credit(arg0: &MinerPosition, arg1: &MiningPool, arg2: u64) : u64 {
+        if (is_exited(arg0)) {
+            return 0
+        };
+        let v0 = gross_for_net(remaining_net_tokens(arg0, arg1));
+        if (arg2 >= v0) {
+            0
+        } else {
+            v0 - arg2
+        }
+    }
+
+    fun remaining_net_tokens(arg0: &MinerPosition, arg1: &MiningPool) : u64 {
+        let v0 = cap_usd(arg0);
+        if (arg0.claimed_usd >= v0) {
+            return 0
+        };
+        (0x1::u128::min((((v0 - arg0.claimed_usd) as u128) * (1000000 as u128) - (claimed_fraction(arg0, arg1) as u128)) / (arg1.usd_e6_per_token as u128), 18446744073709551615) as u64)
+    }
+
+    public fun reverse_insurance_balance(arg0: &MiningPool) : u64 {
+        0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.reverse_insurance)
+    }
+
+    public fun run_daily_release(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg3: &0x2::clock::Clock, arg4: &mut 0x2::tx_context::TxContext) {
+        let v0 = 0x2::clock::timestamp_ms(arg3) / 86400000;
+        assert!(v0 > arg1.last_release_day, 7);
+        arg1.last_release_day = v0;
+        arg1.release_members = arg1.participants;
+        let (v1, v2, v3, v4) = preview_daily_release(arg1, arg2);
+        let (v5, _, _, _) = live_release_bps(arg1, arg2);
+        arg1.daily_release_bps = v5;
+        if (v1 == 0) {
+            return
+        };
+        assert!(0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.reserve) >= v2 + v3 + v4, 3);
+        if (v2 > 0) {
+            let v9 = 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.reserve, v2);
+            pay_ops_to_wallet(arg1, arg2, v9, v2, arg4);
+        };
+        if (v3 > 0) {
+            0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.static_budget, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.reserve, v3));
+        };
+        if (v4 > 0) {
+            0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.dynamic_pool, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.reserve, v4));
+            arg1.total_dynamic = arg1.total_dynamic + v4;
+        };
+        let v10 = DailyReleaseEvent{
+            total             : v1,
+            to_ops            : v2,
+            to_static         : v3,
+            to_dynamic        : v4,
+            daily_release_bps : v5,
+        };
+        0x2::event::emit<DailyReleaseEvent>(v10);
+    }
+
+    public fun run_daily_release_at(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg3: u64, arg4: &0x2::clock::Clock, arg5: &mut 0x2::tx_context::TxContext) {
+        if (arg3 == arg1.warehouse.current_round) {
+            run_daily_release(arg0, arg1, arg2, arg4, arg5);
+            return
+        };
+        assert!(0x2::table::contains<u64, ArchivedWarehouse>(&arg1.warehouse.archived, arg3), 16);
+        let v0 = 0x2::clock::timestamp_ms(arg4) / 86400000;
+        let v1 = 0x2::table::borrow_mut<u64, ArchivedWarehouse>(&mut arg1.warehouse.archived, arg3);
+        assert!(v0 > v1.last_release_day, 7);
+        v1.last_release_day = v0;
+        let (v2, v3, v4, v5) = preview_release_of(0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&v1.reserve), v1.ops_bps, v1.static_bps, v1.dynamic_bps);
+        let (v6, v7, v8, v9, v10) = if (v2 == 0) {
+            (0, 0, 0, 0, 0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>())
+        } else {
+            assert!(0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&v1.reserve) >= v3 + v4 + v5, 3);
+            let v11 = if (v3 > 0) {
+                0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v1.reserve, v3)
+            } else {
+                0x2::balance::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>()
+            };
+            if (v4 > 0) {
+                0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v1.static_budget, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v1.reserve, v4));
+            };
+            if (v5 > 0) {
+                0x2::balance::join<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v1.dynamic_pool, 0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut v1.reserve, v5));
+            };
+            (v2, v3, v4, v5, v11)
+        };
+        pay_ops_to_wallet(arg1, arg2, v10, v7, arg5);
+        if (v9 > 0) {
+            arg1.total_dynamic = arg1.total_dynamic + v9;
+        };
+        if (v6 > 0) {
+            let v12 = DailyReleaseEvent{
+                total             : v6,
+                to_ops            : v7,
+                to_static         : v8,
+                to_dynamic        : v9,
+                daily_release_bps : v1.ops_bps + v1.static_bps + v1.dynamic_bps,
+            };
+            0x2::event::emit<DailyReleaseEvent>(v12);
+        };
+    }
+
+    public fun same_level_member_share(arg0: u64, arg1: u64, arg2: u64, arg3: u64) : (u64, u64, u64) {
+        let v0 = if (arg1 == 0) {
+            0
+        } else {
+            mul_div(arg0, 4000, 10000) / arg1
+        };
+        let v1 = if (arg3 == 0) {
+            0
+        } else {
+            mul_div(mul_div(arg0, 6000, 10000), arg2, arg3)
+        };
+        (v0, v1, v0 + v1)
+    }
+
+    public fun seal_cycle(arg0: &CycleReviewCap, arg1: &mut DynamicCycle, arg2: &MiningPool, arg3: &0x2::tx_context::TxContext) {
+        assert!(arg1.pool == 0x2::object::id<MiningPool>(arg2) && arg1.period == arg2.last_release_day, 12);
+        let v0 = if (0x2::tx_context::sender(arg3) != arg1.opened_by) {
+            if (!arg1.sealed) {
+                arg1.expected_members == arg1.observed
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v0, 12);
+        arg1.sealed = true;
+        let v1 = 0;
+        let v2 = 1;
+        while (v2 <= 5) {
+            v1 = v1 + *0x1::vector::borrow<u64>(&arg1.counts, v2);
+            v2 = v2 + 1;
+        };
+        arg1.qualifying_count = v1;
+        let v3 = CycleSigned{
+            cycle   : 0x2::object::id<DynamicCycle>(arg1),
+            pool    : arg1.pool,
+            period  : arg1.period,
+            members : arg1.observed,
+            signer  : 0x2::tx_context::sender(arg3),
+        };
+        0x2::event::emit<CycleSigned>(v3);
+    }
+
+    public fun seal_warehouse(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64, arg3: u64, arg4: u64, arg5: &0x2::clock::Clock, arg6: &0x2::tx_context::TxContext) {
+        assert!(!arg1.warehouse.current_sealed, 14);
+        let v0 = if (arg2 <= 10000) {
+            if (arg3 <= 10000) {
+                arg4 <= 10000
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v0, 5);
+        let v1 = arg2 + arg3 + arg4;
+        assert!(v1 > 0 && v1 <= 10000, 5);
+        arg1.warehouse.current_sealed = true;
+        arg1.warehouse.sealed_static_bps = arg2;
+        arg1.warehouse.sealed_dynamic_bps = arg3;
+        arg1.warehouse.sealed_ops_bps = arg4;
+        arg1.warehouse.sealed_ms = 0x2::clock::timestamp_ms(arg5);
+        arg1.warehouse.sealed_by = 0x2::tx_context::sender(arg6);
+        let v2 = WarehouseSealed{
+            round       : arg1.warehouse.current_round,
+            operator    : arg1.warehouse.sealed_by,
+            static_bps  : arg2,
+            dynamic_bps : arg3,
+            ops_bps     : arg4,
+            at_ms       : arg1.warehouse.sealed_ms,
+        };
+        0x2::event::emit<WarehouseSealed>(v2);
+    }
+
+    public fun sealed_release_bps(arg0: &MiningPool) : (u64, u64, u64) {
+        (arg0.warehouse.sealed_static_bps, arg0.warehouse.sealed_dynamic_bps, arg0.warehouse.sealed_ops_bps)
+    }
+
+    public fun set_area_thresholds(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64, arg3: u64, arg4: u64, arg5: u64, arg6: u64) {
+        arg1.levels.v1_area_usd = arg2;
+        arg1.levels.v2_area_usd = arg3;
+        arg1.levels.v3_area_usd = arg4;
+        arg1.levels.v4_area_usd = arg5;
+        arg1.levels.v5_area_usd = arg6;
+    }
+
+    public fun set_daily_release_bps(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64) {
+        assert!(arg2 > 0 && arg2 <= 10000, 5);
+        arg1.daily_release_bps = arg2;
+    }
+
+    public fun set_level_shares(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64, arg3: u64, arg4: u64, arg5: u64, arg6: u64) {
+        assert!(arg2 + arg3 + arg4 + arg5 + arg6 == 10000, 5);
+        arg1.levels.v1_share_bps = arg2;
+        arg1.levels.v2_share_bps = arg3;
+        arg1.levels.v3_share_bps = arg4;
+        arg1.levels.v4_share_bps = arg5;
+        arg1.levels.v5_share_bps = arg6;
+    }
+
+    public fun set_referrer(arg0: &mut MinerPosition, arg1: address, arg2: &0x2::tx_context::TxContext) {
+        assert!(arg0.owner == 0x2::tx_context::sender(arg2), 2);
+        assert!(arg0.referrer == @0x0, 5);
+        assert!(arg1 != arg0.owner, 5);
+        arg0.referrer = arg1;
+    }
+
+    public fun set_usd_quote(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64, arg3: &0x2::clock::Clock) {
+        assert!(arg2 > 0, 4);
+        arg1.usd_e6_per_token = arg2;
+        arg1.quote_ms = 0x2::clock::timestamp_ms(arg3);
+    }
+
+    public fun snapshot_active_effective(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64) {
+        assert!(arg1.last_release_day > 0, 13);
+        assert!(arg1.last_effective_snapshot_day < arg1.last_release_day, 7);
+        assert!(arg2 > 0, 4);
+        arg1.last_effective_snapshot_day = arg1.last_release_day;
+        arg1.day_effective = arg2;
+        arg1.day_static_budget = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.static_budget);
+    }
+
+    public fun snapshot_active_effective_at(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64, arg3: u64) {
+        if (arg2 == arg1.warehouse.current_round) {
+            snapshot_active_effective(arg0, arg1, arg3);
+            return
+        };
+        assert!(0x2::table::contains<u64, ArchivedWarehouse>(&arg1.warehouse.archived, arg2), 16);
+        let v0 = 0x2::table::borrow_mut<u64, ArchivedWarehouse>(&mut arg1.warehouse.archived, arg2);
+        assert!(v0.last_release_day > 0, 13);
+        assert!(v0.last_effective_snapshot_day < v0.last_release_day, 7);
+        assert!(arg3 > 0, 4);
+        v0.last_effective_snapshot_day = v0.last_release_day;
+        v0.day_effective = arg3;
+        v0.day_static_budget = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&v0.static_budget);
+    }
+
+    fun split_claim_fee(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: u64) : (u64, u64, u64, u64, u64) {
+        let (_, v1, v2, v3) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::claim_rules(arg0);
+        let v4 = mul_div(arg1, v1, 10000);
+        let v5 = mul_div(arg1, v2, 10000);
+        let v6 = mul_div(arg1, v3, 10000);
+        let v7 = v4 + v5 + v6;
+        (v7, v4, v5, v6, arg1 - v7)
+    }
+
+    public fun static_budget_balance(arg0: &MiningPool) : u64 {
+        0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.static_budget)
+    }
+
+    public fun static_daily_for_invest(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: u64) : u64 {
+        let (_, v1, _) = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::fund_alloc(arg0);
+        static_daily_for_pool_principal(arg0, mul_div(arg1, v1, 10000))
+    }
+
+    public fun static_daily_for_pool_principal(arg0: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg1: u64) : u64 {
+        mul_div(arg1, configured_static_on_pool_bps(arg0), 10000)
+    }
+
+    public fun static_on_pool_bps() : u64 {
+        150
+    }
+
+    fun static_share_from_budget(arg0: &MiningPool, arg1: u64) : u64 {
+        mul_div(arg0.day_static_budget, arg1, arg0.day_effective)
+    }
+
+    public fun submit_member_source(arg0: &mut DynamicCycle, arg1: &MiningPool, arg2: &MinerPosition, arg3: u64, arg4: vector<u8>, arg5: &0x2::tx_context::TxContext) {
+        let v0 = arg2.vault_share_id;
+        let v1 = if (arg0.pool == 0x2::object::id<MiningPool>(arg1)) {
+            if (arg0.period == arg1.last_release_day) {
+                !arg0.sealed
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v1, 12);
+        assert!(0x2::tx_context::sender(arg5) == arg2.owner && 0x1::vector::length<u8>(&arg4) == 32, 12);
+        let v2 = 0;
+        while (v2 < 32 && *0x1::vector::borrow<u8>(&arg4, v2) == 0) {
+            v2 = v2 + 1;
+        };
+        assert!(v2 < 32, 12);
+        assert!(0x2::table::contains<0x2::object::ID, u64>(&arg1.member_order, v0) && *0x2::table::borrow<0x2::object::ID, u64>(&arg1.member_order, v0) <= arg0.expected_members, 12);
+        assert!(!0x2::table::contains<0x2::object::ID, MemberPerformance>(&arg0.rows, v0), 7);
+        let v3 = 0;
+        if (!is_exited(arg2)) {
+            while (v3 < 5 && arg3 >= *0x1::vector::borrow<u64>(&arg0.thresholds, (v3 as u64))) {
+                v3 = v3 + 1;
+            };
+        };
+        let v4 = MemberPerformance{
+            position_id     : 0x2::object::id<MinerPosition>(arg2),
+            level           : v3,
+            area_usd        : arg3,
+            evidence_digest : arg4,
+            applied         : false,
+        };
+        0x2::table::add<0x2::object::ID, MemberPerformance>(&mut arg0.rows, v0, v4);
+        let v5 = 0x1::vector::borrow_mut<u64>(&mut arg0.counts, (v3 as u64));
+        *v5 = *v5 + 1;
+        let v6 = 0x1::vector::borrow_mut<u64>(&mut arg0.performance, (v3 as u64));
+        *v6 = *v6 + arg3;
+        arg0.observed = arg0.observed + 1;
+    }
+
+    public fun sweep_node_pool_to_hashi(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::InsuranceVault, arg3: &mut 0x2::tx_context::TxContext) {
+        let v0 = NodeRegistryKey{dummy_field: false};
+        assert!(0x2::dynamic_field::exists_<NodeRegistryKey>(&arg1.id, v0), 18);
+        assert!(0x2::dynamic_field::borrow<NodeRegistryKey, NodeRegistry>(&arg1.id, v0).unfinished == 0, 19);
+        let v1 = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.reverse_insurance);
+        if (v1 == 0) {
+            return
+        };
+        0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::inject_fee(arg2, 0x2::coin::from_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.reverse_insurance, v1), arg3));
+    }
+
+    public fun sweep_unallocated_to_hashi(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &mut DynamicCycle, arg3: &mut 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::InsuranceVault, arg4: &mut 0x2::tx_context::TxContext) {
+        assert!(arg2.pool == 0x2::object::id<MiningPool>(arg1) && arg2.period == arg1.last_release_day, 12);
+        assert!(arg2.sealed && !arg2.finalized, 12);
+        assert!(arg2.applied_count == arg2.qualifying_count, 12);
+        let v0 = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.static_budget);
+        if (v0 > 0) {
+            0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::inject_fee(arg3, 0x2::coin::from_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.static_budget, v0), arg4));
+        };
+        let v1 = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.dynamic_pool);
+        if (v1 > 0) {
+            0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::vault::inject_fee(arg3, 0x2::coin::from_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.dynamic_pool, v1), arg4));
+        };
+        arg2.finalized = true;
+    }
+
+    public fun sync_metrics(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::EconomicConfig, arg2: &mut MinerPosition, arg3: &MiningPool, arg4: u64, arg5: u64, arg6: u64, arg7: u64) {
+        arg2.valid_invites = arg4;
+        arg2.holding_usd = arg5;
+        arg2.network_usd = arg6;
+        arg2.small_area_usd = arg7;
+        arg2.level = calc_level_by_area(arg1, arg7);
+        arg2.exit_x100 = 0x1bf67608799fde65491147db8ec07fc93f3503c6266fb72c637f6fe9fd7f56bd::config::exit_x100(arg1);
+    }
+
+    fun take_node_fee(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: &mut NodeSeat, arg3: &mut 0x2::tx_context::TxContext) : 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN> {
+        let v0 = NodeRegistryKey{dummy_field: false};
+        let v1 = 0x2::dynamic_field::borrow_mut<NodeRegistryKey, NodeRegistry>(&mut arg1.id, v0);
+        assert!(0x2::table::contains<address, 0x2::object::ID>(&v1.seats, arg2.owner) && *0x2::table::borrow<address, 0x2::object::ID>(&v1.seats, arg2.owner) == 0x2::object::id<NodeSeat>(arg2), 18);
+        let v2 = 0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.reverse_insurance);
+        if (v2 == 0 || arg2.claimed_usd >= arg2.cap_usd) {
+            return 0x2::coin::zero<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(arg3)
+        };
+        let v3 = NodeFractionKey{dummy_field: false};
+        let v4 = 0x2::dynamic_field::borrow_mut<NodeFractionKey, u64>(&mut arg2.id, v3);
+        let v5 = (1000000 as u128);
+        let v6 = (arg1.usd_e6_per_token as u128);
+        let v7 = (((arg2.cap_usd - arg2.claimed_usd) as u128) * v5 - (*v4 as u128)) / v6;
+        let v8 = if ((v2 as u128) < v7) {
+            v2
+        } else {
+            (v7 as u64)
+        };
+        let v9 = (v8 as u128) * v6 + (*v4 as u128);
+        arg2.claimed_usd = arg2.claimed_usd + ((v9 / v5) as u64);
+        *v4 = ((v9 % v5) as u64);
+        if (arg2.claimed_usd == arg2.cap_usd) {
+            v1.unfinished = v1.unfinished - 1;
+        };
+        0x2::coin::from_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.reverse_insurance, v8), arg3)
+    }
+
+    public fun total_ops(arg0: &MiningPool) : u64 {
+        arg0.total_ops
+    }
+
+    public fun transfer_review_cap(arg0: CycleReviewCap, arg1: address) {
+        0x2::transfer::transfer<CycleReviewCap>(arg0, arg1);
+    }
+
+    public fun usd_e6_per_token(arg0: &MiningPool) : u64 {
+        arg0.usd_e6_per_token
+    }
+
+    public fun v1_valid_invites() : u64 {
+        10
+    }
+
+    public fun valid_holding_usd() : u64 {
+        10
+    }
+
+    public fun valid_network_usd() : u64 {
+        1000
+    }
+
+    public fun vault_share_bps() : u64 {
+        5000
+    }
+
+    public fun warehouse_last_release_day(arg0: &MiningPool, arg1: u64) : u64 {
+        if (arg1 == arg0.warehouse.current_round) {
+            arg0.last_release_day
+        } else {
+            assert!(0x2::table::contains<u64, ArchivedWarehouse>(&arg0.warehouse.archived, arg1), 16);
+            0x2::table::borrow<u64, ArchivedWarehouse>(&arg0.warehouse.archived, arg1).last_release_day
+        }
+    }
+
+    public fun warehouse_operator(arg0: &MiningPool) : (address, u64, address, u64) {
+        (arg0.warehouse.sealed_by, arg0.warehouse.sealed_ms, arg0.warehouse.opened_by, arg0.warehouse.opened_ms)
+    }
+
+    public fun warehouse_reserve(arg0: &MiningPool, arg1: u64) : u64 {
+        if (arg1 == arg0.warehouse.current_round) {
+            0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg0.reserve)
+        } else {
+            assert!(0x2::table::contains<u64, ArchivedWarehouse>(&arg0.warehouse.archived, arg1), 16);
+            0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&0x2::table::borrow<u64, ArchivedWarehouse>(&arg0.warehouse.archived, arg1).reserve)
+        }
+    }
+
+    public fun warehouse_round(arg0: &MinerPosition) : u64 {
+        arg0.warehouse_round
+    }
+
+    public fun warehouse_sealed(arg0: &MiningPool) : bool {
+        arg0.warehouse.current_sealed
+    }
+
+    public fun withdraw_claim_mcap(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64, arg3: &mut 0x2::tx_context::TxContext) : 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN> {
+        assert!(arg2 > 0, 4);
+        assert!(0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.claim_mcap_reserve) >= arg2, 3);
+        0x2::coin::from_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.claim_mcap_reserve, arg2), arg3)
+    }
+
+    public fun withdraw_claim_v1(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64, arg3: &mut 0x2::tx_context::TxContext) : 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN> {
+        assert!(arg2 > 0, 4);
+        assert!(0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.claim_v1_reserve) >= arg2, 3);
+        0x2::coin::from_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.claim_v1_reserve, arg2), arg3)
+    }
+
+    public fun withdraw_ops(arg0: &0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::AdminCap, arg1: &mut MiningPool, arg2: u64, arg3: &mut 0x2::tx_context::TxContext) : 0x2::coin::Coin<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN> {
+        assert!(arg2 > 0, 4);
+        assert!(0x2::balance::value<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&arg1.ops_reserve) >= arg2, 3);
+        0x2::coin::from_balance<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(0x2::balance::split<0xf92360ed299a2d8fb44b87c2b8b06aa30806e4af69ed5978a428d3103c4d95ce::token::TOKEN>(&mut arg1.ops_reserve, arg2), arg3)
+    }
+
+    // decompiled from Move bytecode v7
+}
+
