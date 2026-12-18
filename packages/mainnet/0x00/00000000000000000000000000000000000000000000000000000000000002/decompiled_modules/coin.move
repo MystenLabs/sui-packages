@@ -167,37 +167,49 @@ module 0x2::coin {
     }
 
     public fun deny_list_v2_add<T0>(arg0: &mut 0x2::deny_list::DenyList, arg1: &mut DenyCapV2<T0>, arg2: address, arg3: &mut 0x2::tx_context::TxContext) {
-        0x2::deny_list::v2_add(arg0, 0, 0x1::ascii::into_bytes(0x1::type_name::into_string(0x1::type_name::with_defining_ids<T0>())), arg2, arg3);
+        0x2::deny_list::v2_add(arg0, 0, unmigrated_deny_list_v2_key<T0>(arg0), arg2, arg3);
     }
 
     public fun deny_list_v2_contains_current_epoch<T0>(arg0: &0x2::deny_list::DenyList, arg1: address, arg2: &0x2::tx_context::TxContext) : bool {
-        0x2::deny_list::v2_contains_current_epoch(arg0, 0, 0x1::ascii::into_bytes(0x1::type_name::into_string(0x1::type_name::with_defining_ids<T0>())), arg1, arg2)
+        0x2::deny_list::v2_contains_current_epoch(arg0, 0, unmigrated_deny_list_v2_key<T0>(arg0), arg1, arg2)
     }
 
     public fun deny_list_v2_contains_next_epoch<T0>(arg0: &0x2::deny_list::DenyList, arg1: address) : bool {
-        0x2::deny_list::v2_contains_next_epoch(arg0, 0, 0x1::ascii::into_bytes(0x1::type_name::into_string(0x1::type_name::with_defining_ids<T0>())), arg1)
+        0x2::deny_list::v2_contains_next_epoch(arg0, 0, unmigrated_deny_list_v2_key<T0>(arg0), arg1)
     }
 
     public fun deny_list_v2_disable_global_pause<T0>(arg0: &mut 0x2::deny_list::DenyList, arg1: &mut DenyCapV2<T0>, arg2: &mut 0x2::tx_context::TxContext) {
         assert!(arg1.allow_global_pause, 3);
-        0x2::deny_list::v2_disable_global_pause(arg0, 0, 0x1::ascii::into_bytes(0x1::type_name::into_string(0x1::type_name::with_defining_ids<T0>())), arg2);
+        0x2::deny_list::v2_disable_global_pause(arg0, 0, unmigrated_deny_list_v2_key<T0>(arg0), arg2);
     }
 
     public fun deny_list_v2_enable_global_pause<T0>(arg0: &mut 0x2::deny_list::DenyList, arg1: &mut DenyCapV2<T0>, arg2: &mut 0x2::tx_context::TxContext) {
         assert!(arg1.allow_global_pause, 3);
-        0x2::deny_list::v2_enable_global_pause(arg0, 0, 0x1::ascii::into_bytes(0x1::type_name::into_string(0x1::type_name::with_defining_ids<T0>())), arg2);
+        0x2::deny_list::v2_enable_global_pause(arg0, 0, unmigrated_deny_list_v2_key<T0>(arg0), arg2);
     }
 
     public fun deny_list_v2_is_global_pause_enabled_current_epoch<T0>(arg0: &0x2::deny_list::DenyList, arg1: &0x2::tx_context::TxContext) : bool {
-        0x2::deny_list::v2_is_global_pause_enabled_current_epoch(arg0, 0, 0x1::ascii::into_bytes(0x1::type_name::into_string(0x1::type_name::with_defining_ids<T0>())), arg1)
+        0x2::deny_list::v2_is_global_pause_enabled_current_epoch(arg0, 0, unmigrated_deny_list_v2_key<T0>(arg0), arg1)
     }
 
     public fun deny_list_v2_is_global_pause_enabled_next_epoch<T0>(arg0: &0x2::deny_list::DenyList) : bool {
-        0x2::deny_list::v2_is_global_pause_enabled_next_epoch(arg0, 0, 0x1::ascii::into_bytes(0x1::type_name::into_string(0x1::type_name::with_defining_ids<T0>())))
+        0x2::deny_list::v2_is_global_pause_enabled_next_epoch(arg0, 0, unmigrated_deny_list_v2_key<T0>(arg0))
+    }
+
+    public(friend) fun deny_list_v2_mark_migrated<T0>(arg0: &mut 0x2::deny_list::DenyList) {
+        0x2::deny_list::v2_mark_migrated(arg0, 0, 0x1::ascii::into_bytes(0x1::type_name::into_string(0x1::type_name::with_defining_ids<T0>())));
     }
 
     public fun deny_list_v2_remove<T0>(arg0: &mut 0x2::deny_list::DenyList, arg1: &mut DenyCapV2<T0>, arg2: address, arg3: &mut 0x2::tx_context::TxContext) {
-        0x2::deny_list::v2_remove(arg0, 0, 0x1::ascii::into_bytes(0x1::type_name::into_string(0x1::type_name::with_defining_ids<T0>())), arg2, arg3);
+        0x2::deny_list::v2_remove(arg0, 0, unmigrated_deny_list_v2_key<T0>(arg0), arg2, arg3);
+    }
+
+    public(friend) fun destroy_deny_cap_v2<T0>(arg0: DenyCapV2<T0>) : (0x2::object::UID, bool) {
+        let DenyCapV2 {
+            id                 : v0,
+            allow_global_pause : v1,
+        } = arg0;
+        (v0, v1)
     }
 
     public(friend) fun destroy_metadata<T0>(arg0: CoinMetadata<T0>) {
@@ -345,6 +357,12 @@ module 0x2::coin {
         } = arg0;
         0x2::object::delete(v0);
         v1
+    }
+
+    fun unmigrated_deny_list_v2_key<T0>(arg0: &0x2::deny_list::DenyList) : vector<u8> {
+        let v0 = 0x1::ascii::into_bytes(0x1::type_name::into_string(0x1::type_name::with_defining_ids<T0>()));
+        assert!(!0x2::deny_list::v2_is_migrated(arg0, 0, v0), 13836186338896117765);
+        v0
     }
 
     public(friend) fun update_coin_metadata<T0>(arg0: &mut CoinMetadata<T0>, arg1: 0x1::string::String, arg2: 0x1::ascii::String, arg3: 0x1::string::String, arg4: 0x1::ascii::String) {

@@ -21,6 +21,10 @@ module 0x2::deny_list {
         dummy_field: bool,
     }
 
+    struct MigratedKey has copy, drop, store {
+        pos0: ConfigKey,
+    }
+
     struct PerTypeConfigCreated has copy, drop, store {
         key: ConfigKey,
         config_id: 0x2::object::ID,
@@ -281,6 +285,24 @@ module 0x2::deny_list {
             0x1::option::destroy_none<bool>(v1);
             false
         }
+    }
+
+    public(friend) fun v2_is_migrated(arg0: &DenyList, arg1: u64, arg2: vector<u8>) : bool {
+        let v0 = ConfigKey{
+            per_type_index : arg1,
+            per_type_key   : arg2,
+        };
+        let v1 = MigratedKey{pos0: v0};
+        0x2::dynamic_field::exists<MigratedKey>(&arg0.id, v1)
+    }
+
+    public(friend) fun v2_mark_migrated(arg0: &mut DenyList, arg1: u64, arg2: vector<u8>) {
+        let v0 = ConfigKey{
+            per_type_index : arg1,
+            per_type_key   : arg2,
+        };
+        let v1 = MigratedKey{pos0: v0};
+        0x2::dynamic_field::add<MigratedKey, bool>(&mut arg0.id, v1, true);
     }
 
     public(friend) fun v2_remove(arg0: &mut DenyList, arg1: u64, arg2: vector<u8>, arg3: address, arg4: &mut 0x2::tx_context::TxContext) {

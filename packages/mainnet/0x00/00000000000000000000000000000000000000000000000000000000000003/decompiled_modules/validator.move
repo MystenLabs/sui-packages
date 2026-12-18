@@ -102,6 +102,7 @@ module 0x3::validator {
         assert!(arg14 <= 2000, 8);
         assert!(arg13 < 100000, 102);
         assert!(0x1::vector::length<u8>(&arg1) == 96, 16);
+        assert!(0x1::vector::length<u8>(&arg4) == 48, 17);
         let v1 = new_metadata(arg0, arg1, arg2, arg3, arg4, 0x1::string::from_ascii(0x1::ascii::string(arg5)), 0x1::string::from_ascii(0x1::ascii::string(arg6)), 0x2::url::new_unsafe_from_bytes(arg7), 0x2::url::new_unsafe_from_bytes(arg8), 0x1::string::from_ascii(0x1::ascii::string(arg9)), 0x1::string::from_ascii(0x1::ascii::string(arg10)), 0x1::string::from_ascii(0x1::ascii::string(arg11)), 0x1::string::from_ascii(0x1::ascii::string(arg12)), 0x2::bag::new(arg15));
         validate_metadata(&v1);
         new_from_metadata(v1, arg13, arg14, arg15)
@@ -819,6 +820,7 @@ module 0x3::validator {
     public(friend) fun update_candidate_protocol_pubkey(arg0: &mut Validator, arg1: vector<u8>, arg2: vector<u8>) {
         assert!(is_preactive(arg0), 10);
         assert!(0x1::vector::length<u8>(&arg1) == 96, 16);
+        assert!(0x1::vector::length<u8>(&arg2) == 48, 17);
         arg0.metadata.protocol_pubkey_bytes = arg1;
         arg0.metadata.proof_of_possession = arg2;
         validate_metadata(&arg0.metadata);
@@ -877,6 +879,7 @@ module 0x3::validator {
 
     public(friend) fun update_next_epoch_protocol_pubkey(arg0: &mut Validator, arg1: vector<u8>, arg2: vector<u8>) {
         assert!(0x1::vector::length<u8>(&arg1) == 96, 16);
+        assert!(0x1::vector::length<u8>(&arg2) == 48, 17);
         arg0.metadata.next_epoch_protocol_pubkey_bytes = 0x1::option::some<vector<u8>>(arg1);
         arg0.metadata.next_epoch_proof_of_possession = 0x1::option::some<vector<u8>>(arg2);
         validate_metadata(&arg0.metadata);

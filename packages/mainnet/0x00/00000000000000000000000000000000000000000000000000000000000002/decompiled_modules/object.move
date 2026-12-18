@@ -44,6 +44,11 @@ module 0x2::object {
         UID{id: v0}
     }
 
+    public(friend) fun freeze_list() : UID {
+        let v0 = ID{bytes: @0xcf};
+        UID{id: v0}
+    }
+
     public fun id<T0: key>(arg0: &T0) : ID {
         borrow_uid<T0>(arg0).id
     }
