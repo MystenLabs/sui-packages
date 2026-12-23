@@ -1,0 +1,1321 @@
+module 0xb110f8a3126e35014970fabffea775078d5da369d2a23cddc52eb93885c3689e::lane_vault {
+    struct Lane has key {
+        id: 0x2::object::UID,
+        name: 0x1::string::String,
+        attestor: address,
+        seal_count: u64,
+        used_digests: 0x2::table::Table<vector<u8>, bool>,
+        chain_id: vector<u8>,
+        allowed_types: vector<0x1::ascii::String>,
+        allowed_stables: vector<0x1::ascii::String>,
+    }
+
+    struct LaneCap has key {
+        id: 0x2::object::UID,
+    }
+
+    struct Seal has key {
+        id: 0x2::object::UID,
+        lane: 0x2::object::ID,
+        depositor: address,
+        polaris_key: vector<u8>,
+        asset_id: vector<u8>,
+        release_key_digest: vector<u8>,
+        generation: u64,
+        released: bool,
+    }
+
+    struct ORIGINAL has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct Tvl<phantom T0> has key {
+        id: 0x2::object::UID,
+        lane: 0x2::object::ID,
+        lane_name: 0x1::string::String,
+        locked: 0x2::balance::Balance<T0>,
+    }
+
+    struct Sealed has copy, drop {
+        seal: 0x2::object::ID,
+        depositor: address,
+        polaris_key: vector<u8>,
+        asset_id: vector<u8>,
+        release_key_digest: vector<u8>,
+    }
+
+    struct Released has copy, drop {
+        seal: 0x2::object::ID,
+        to: address,
+        polaris_key: vector<u8>,
+    }
+
+    struct Rebound has copy, drop {
+        seal: 0x2::object::ID,
+        new_polaris_key: vector<u8>,
+        new_release_key_digest: vector<u8>,
+        generation: u64,
+    }
+
+    struct Attested has copy, drop {
+        seal: 0x2::object::ID,
+        polaris_record: vector<u8>,
+        kind: 0x1::string::String,
+    }
+
+    struct FeeLocked has copy, drop {
+        tvl: 0x2::object::ID,
+        lane: 0x2::object::ID,
+        coin_type: 0x1::ascii::String,
+        from: address,
+        amount: u64,
+        asset: 0x1::ascii::String,
+        trade_value: u64,
+    }
+
+    struct Tme has copy, drop {
+        statement: 0x1::string::String,
+    }
+
+    struct AssetRegistered has copy, drop {
+        token: address,
+        asset_id: vector<u8>,
+        canonical_polaris: vector<u8>,
+        polaris_record: vector<u8>,
+    }
+
+    struct View has key {
+        id: 0x2::object::UID,
+        lane: 0x2::object::ID,
+        asset_id: vector<u8>,
+        home_lane: 0x1::string::String,
+        home_ref_digest: vector<u8>,
+        lock_ref: vector<u8>,
+        polaris_record: vector<u8>,
+        polaris_key: vector<u8>,
+        holder: address,
+        opened_at_ms: u64,
+    }
+
+    struct ViewKey has copy, drop, store {
+        asset_id: vector<u8>,
+    }
+
+    struct ViewOpened has copy, drop {
+        view: 0x2::object::ID,
+        asset_id: vector<u8>,
+        home_lane: 0x1::string::String,
+        home_ref_digest: vector<u8>,
+        lock_ref: vector<u8>,
+        polaris_record: vector<u8>,
+        polaris_key: vector<u8>,
+        holder: address,
+    }
+
+    struct BreakerKey has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct BreakerState has store {
+        until_ms: u64,
+        starts: vector<u64>,
+        ends: vector<u64>,
+        has_pending: bool,
+        pending_attestor: address,
+        pending_at_ms: u64,
+    }
+
+    struct Breaker has copy, drop {
+        lane: 0x2::object::ID,
+        tripped: bool,
+        until_ms: u64,
+    }
+
+    struct AttestorProposed has copy, drop {
+        lane: 0x2::object::ID,
+        attestor: address,
+        effective_at_ms: u64,
+    }
+
+    struct AttestorApplied has copy, drop {
+        lane: 0x2::object::ID,
+        attestor: address,
+    }
+
+    struct PolarisBody has store, key {
+        id: 0x2::object::UID,
+        name: 0x1::string::String,
+        description: 0x1::string::String,
+        image_url: 0x1::string::String,
+        url: 0x1::string::String,
+        lane: 0x2::object::ID,
+        asset_id: vector<u8>,
+        polaris_record: vector<u8>,
+        polaris_key: vector<u8>,
+        home_lane: 0x1::string::String,
+        home_collection: 0x1::string::String,
+        home_token_id: 0x1::string::String,
+        lock_ref: vector<u8>,
+        collection_name: 0x1::string::String,
+        collection_symbol: 0x1::string::String,
+        asset: 0x1::string::String,
+        record: 0x1::string::String,
+        owner_key_hash: 0x1::string::String,
+        home_lock: 0x1::string::String,
+    }
+
+    struct BodyBookKey has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct BodyBook has store {
+        issued: u64,
+        burned: u64,
+        project_url: 0x1::string::String,
+        display: 0x2::object::ID,
+    }
+
+    struct BodyDisplayCapKey has copy, drop, store {
+        dummy_field: bool,
+    }
+
+    struct BodyKey has copy, drop, store {
+        asset_id: vector<u8>,
+    }
+
+    struct BodyRecord has drop, store {
+        body: 0x2::object::ID,
+        polaris_record: vector<u8>,
+        polaris_key: vector<u8>,
+        holder: address,
+    }
+
+    struct OriginKey has copy, drop, store {
+        home_lane: 0x1::string::String,
+        home_collection: 0x1::string::String,
+    }
+
+    struct OriginGroup has store {
+        name: 0x1::string::String,
+        symbol: 0x1::string::String,
+        count: u64,
+    }
+
+    struct BodiesOpened has copy, drop {
+        lane: 0x2::object::ID,
+        display: 0x2::object::ID,
+        project_url: 0x1::string::String,
+    }
+
+    struct BodyGroupOpened has copy, drop {
+        home_lane: 0x1::string::String,
+        home_collection: 0x1::string::String,
+        name: 0x1::string::String,
+        symbol: 0x1::string::String,
+    }
+
+    struct BodyIssued has copy, drop {
+        asset_id: vector<u8>,
+        body: 0x2::object::ID,
+        to: address,
+        polaris_record: vector<u8>,
+        polaris_key: vector<u8>,
+    }
+
+    struct BodyOrigin has copy, drop {
+        asset_id: vector<u8>,
+        body: 0x2::object::ID,
+        lock_ref: vector<u8>,
+        home_lane: 0x1::string::String,
+        home_collection: 0x1::string::String,
+        home_token_id: 0x1::string::String,
+    }
+
+    struct BodyBurned has copy, drop {
+        asset_id: vector<u8>,
+        body: 0x2::object::ID,
+        holder: address,
+        polaris_record: vector<u8>,
+    }
+
+    struct SealOriginalKey has copy, drop, store {
+        seal: 0x2::object::ID,
+    }
+
+    struct AttachmentKey has copy, drop, store {
+        original: 0x2::object::ID,
+    }
+
+    struct Attachment has copy, drop, store {
+        state: u8,
+        at_ms: u64,
+        body_ref: vector<u8>,
+        holder: vector<u8>,
+        lane: 0x1::string::String,
+    }
+
+    struct ValueKey has copy, drop, store {
+        original: 0x2::object::ID,
+    }
+
+    struct ValueRecord has copy, drop, store {
+        sales: u64,
+        at_ms: u64,
+        last_amount: u128,
+        root: vector<u8>,
+        last_lane: 0x1::string::String,
+        last_unit: 0x1::string::String,
+    }
+
+    struct SaleKey has copy, drop, store {
+        original: 0x2::object::ID,
+        lane: 0x1::string::String,
+        sale_tx: vector<u8>,
+    }
+
+    struct BodyAttached has copy, drop {
+        lock_ref: vector<u8>,
+        original: 0x2::object::ID,
+        polaris_record: vector<u8>,
+        state: u8,
+        lane: 0x1::string::String,
+        body_ref: vector<u8>,
+        holder: vector<u8>,
+    }
+
+    struct ValueCarried has copy, drop {
+        lock_ref: vector<u8>,
+        original: 0x2::object::ID,
+        polaris_record: vector<u8>,
+        sales: u64,
+        lane: 0x1::string::String,
+        unit: 0x1::string::String,
+        amount: u128,
+        sale_tx: vector<u8>,
+        root: vector<u8>,
+    }
+
+    public fun apply_attestor(arg0: &mut Lane, arg1: &0x2::clock::Clock) {
+        let v0 = 0x2::object::id<Lane>(arg0);
+        let v1 = BreakerKey{dummy_field: false};
+        assert!(0x2::dynamic_field::exists<BreakerKey>(&arg0.id, v1), 16);
+        let v2 = breaker_mut(arg0);
+        assert!(v2.has_pending, 16);
+        assert!(0x2::clock::timestamp_ms(arg1) >= v2.pending_at_ms, 15);
+        let v3 = v2.pending_attestor;
+        v2.has_pending = false;
+        v2.pending_attestor = @0x0;
+        v2.pending_at_ms = 0;
+        arg0.attestor = v3;
+        let v4 = AttestorApplied{
+            lane     : v0,
+            attestor : v3,
+        };
+        0x2::event::emit<AttestorApplied>(v4);
+    }
+
+    public fun attachment_of(arg0: &Lane, arg1: 0x2::object::ID) : (u8, u64, vector<u8>, vector<u8>, 0x1::string::String) {
+        let v0 = AttachmentKey{original: arg1};
+        if (!0x2::dynamic_field::exists<AttachmentKey>(&arg0.id, v0)) {
+            return (0, 0, zero32(), zero32(), txt(b""))
+        };
+        let v1 = 0x2::dynamic_field::borrow<AttachmentKey, Attachment>(&arg0.id, v0);
+        (v1.state, v1.at_ms, v1.body_ref, v1.holder, v1.lane)
+    }
+
+    public fun attest(arg0: &Lane, arg1: &Seal, arg2: vector<u8>, arg3: 0x1::string::String, arg4: &0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg4) == arg0.attestor, 4);
+        let v0 = Attested{
+            seal           : 0x2::object::id<Seal>(arg1),
+            polaris_record : arg2,
+            kind           : arg3,
+        };
+        0x2::event::emit<Attested>(v0);
+        let v1 = Tme{statement: tme(b"attest", 1, &arg0.name)};
+        0x2::event::emit<Tme>(v1);
+    }
+
+    public fun attest_body(arg0: &mut Lane, arg1: &Seal, arg2: vector<u8>, arg3: u8, arg4: 0x1::string::String, arg5: vector<u8>, arg6: vector<u8>, arg7: &0x2::clock::Clock, arg8: &0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg8) == arg0.attestor, 4);
+        let v0 = origin_of_seal(arg0, arg1);
+        let v1 = if (nz32(&arg2)) {
+            if (arg3 >= 1) {
+                if (arg3 <= 3) {
+                    if (0x1::vector::length<u8>(&arg5) == 32) {
+                        0x1::vector::length<u8>(&arg6) == 32
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v1, 5);
+        assert!(lane_name_ok(&arg4), 12);
+        let v2 = Attachment{
+            state    : arg3,
+            at_ms    : 0x2::clock::timestamp_ms(arg7),
+            body_ref : arg5,
+            holder   : arg6,
+            lane     : arg4,
+        };
+        let v3 = AttachmentKey{original: v0};
+        if (0x2::dynamic_field::exists<AttachmentKey>(&arg0.id, v3)) {
+            *0x2::dynamic_field::borrow_mut<AttachmentKey, Attachment>(&mut arg0.id, v3) = v2;
+        } else {
+            0x2::dynamic_field::add<AttachmentKey, Attachment>(&mut arg0.id, v3, v2);
+        };
+        let v4 = 0x2::object::id<Seal>(arg1);
+        let v5 = BodyAttached{
+            lock_ref       : 0x2::object::id_to_bytes(&v4),
+            original       : v0,
+            polaris_record : arg2,
+            state          : arg3,
+            lane           : arg4,
+            body_ref       : arg5,
+            holder         : arg6,
+        };
+        0x2::event::emit<BodyAttached>(v5);
+        let v6 = Tme{statement: tme(b"body", 1, &arg0.name)};
+        0x2::event::emit<Tme>(v6);
+    }
+
+    public fun attestor(arg0: &Lane) : address {
+        arg0.attestor
+    }
+
+    public fun bodies_open(arg0: &Lane) : bool {
+        let v0 = BodyBookKey{dummy_field: false};
+        0x2::dynamic_field::exists<BodyBookKey>(&arg0.id, v0)
+    }
+
+    public fun body_asset_id(arg0: &PolarisBody) : vector<u8> {
+        arg0.asset_id
+    }
+
+    public fun body_book(arg0: &Lane) : (bool, 0x2::object::ID, u64, u64) {
+        let v0 = BodyBookKey{dummy_field: false};
+        if (!0x2::dynamic_field::exists<BodyBookKey>(&arg0.id, v0)) {
+            return (false, 0x2::object::id<Lane>(arg0), 0, 0)
+        };
+        let v1 = BodyBookKey{dummy_field: false};
+        let v2 = 0x2::dynamic_field::borrow<BodyBookKey, BodyBook>(&arg0.id, v1);
+        (true, v2.display, v2.issued, v2.burned)
+    }
+
+    public fun body_card(arg0: &PolarisBody) : (0x1::string::String, 0x1::string::String, vector<u8>, vector<u8>) {
+        (arg0.name, arg0.image_url, arg0.polaris_record, arg0.polaris_key)
+    }
+
+    public fun body_of(arg0: &Lane, arg1: vector<u8>) : (bool, 0x2::object::ID, vector<u8>, vector<u8>, address) {
+        let v0 = BodyKey{asset_id: arg1};
+        if (!0x2::dynamic_field::exists<BodyKey>(&arg0.id, v0)) {
+            return (false, 0x2::object::id<Lane>(arg0), b"", b"", @0x0)
+        };
+        let v1 = BodyKey{asset_id: arg1};
+        let v2 = 0x2::dynamic_field::borrow<BodyKey, BodyRecord>(&arg0.id, v1);
+        (true, v2.body, v2.polaris_record, v2.polaris_key, v2.holder)
+    }
+
+    public fun body_origin(arg0: &PolarisBody) : (0x1::string::String, 0x1::string::String, 0x1::string::String, vector<u8>) {
+        (arg0.home_lane, arg0.home_collection, arg0.home_token_id, arg0.lock_ref)
+    }
+
+    public fun breaker_clear(arg0: &mut Lane, arg1: &0x2::clock::Clock, arg2: &0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg2) == arg0.attestor, 4);
+        let v0 = 0x2::clock::timestamp_ms(arg1);
+        let v1 = 0x2::object::id<Lane>(arg0);
+        let v2 = breaker_mut(arg0);
+        if (v2.until_ms > v0) {
+            v2.until_ms = v0;
+            close_ring(v2, v0);
+        };
+        let v3 = Breaker{
+            lane     : v1,
+            tripped  : false,
+            until_ms : v2.until_ms,
+        };
+        0x2::event::emit<Breaker>(v3);
+    }
+
+    fun breaker_mut(arg0: &mut Lane) : &mut BreakerState {
+        let v0 = BreakerKey{dummy_field: false};
+        if (!0x2::dynamic_field::exists<BreakerKey>(&arg0.id, v0)) {
+            let v1 = BreakerKey{dummy_field: false};
+            let v2 = BreakerState{
+                until_ms         : 0,
+                starts           : vector[],
+                ends             : vector[],
+                has_pending      : false,
+                pending_attestor : @0x0,
+                pending_at_ms    : 0,
+            };
+            0x2::dynamic_field::add<BreakerKey, BreakerState>(&mut arg0.id, v1, v2);
+        };
+        let v3 = BreakerKey{dummy_field: false};
+        0x2::dynamic_field::borrow_mut<BreakerKey, BreakerState>(&mut arg0.id, v3)
+    }
+
+    public fun breaker_trip(arg0: &mut Lane, arg1: u64, arg2: &0x2::clock::Clock, arg3: &0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg3) == arg0.attestor, 4);
+        assert!(arg1 > 0 && arg1 <= 259200000, 14);
+        let v0 = 0x2::clock::timestamp_ms(arg2);
+        let v1 = 0x2::object::id<Lane>(arg0);
+        let v2 = arg0.name;
+        let v3 = breaker_mut(arg0);
+        close_ring(v3, v0);
+        let v4 = if (v0 > 604800000) {
+            v0 - 604800000
+        } else {
+            0
+        };
+        let v5 = 0;
+        let v6 = 0;
+        let v7 = 0x1::vector::length<u64>(&v3.starts);
+        while (v6 < v7) {
+            let v8 = *0x1::vector::borrow<u64>(&v3.starts, v6);
+            let v9 = if (v8 > v4) {
+                v8
+            } else {
+                v4
+            };
+            v5 = v5 + *0x1::vector::borrow<u64>(&v3.ends, v6) - v9;
+            v6 = v6 + 1;
+        };
+        assert!(v5 + arg1 <= 259200000 && v7 < 8, 14);
+        0x1::vector::push_back<u64>(&mut v3.starts, v0);
+        0x1::vector::push_back<u64>(&mut v3.ends, v0 + arg1);
+        v3.until_ms = v0 + arg1;
+        let v10 = Breaker{
+            lane     : v1,
+            tripped  : true,
+            until_ms : v0 + arg1,
+        };
+        0x2::event::emit<Breaker>(v10);
+        let v11 = Tme{statement: tme(b"breaker", 1, &v2)};
+        0x2::event::emit<Tme>(v11);
+    }
+
+    public fun breaker_tripped(arg0: &Lane, arg1: &0x2::clock::Clock) : bool {
+        breaker_tripped_at(arg0, 0x2::clock::timestamp_ms(arg1))
+    }
+
+    fun breaker_tripped_at(arg0: &Lane, arg1: u64) : bool {
+        let v0 = BreakerKey{dummy_field: false};
+        if (0x2::dynamic_field::exists<BreakerKey>(&arg0.id, v0)) {
+            let v2 = BreakerKey{dummy_field: false};
+            0x2::dynamic_field::borrow<BreakerKey, BreakerState>(&arg0.id, v2).until_ms > arg1
+        } else {
+            false
+        }
+    }
+
+    public fun breaker_until_ms(arg0: &Lane) : u64 {
+        let v0 = BreakerKey{dummy_field: false};
+        if (!0x2::dynamic_field::exists<BreakerKey>(&arg0.id, v0)) {
+            return 0
+        };
+        let v1 = BreakerKey{dummy_field: false};
+        0x2::dynamic_field::borrow<BreakerKey, BreakerState>(&arg0.id, v1).until_ms
+    }
+
+    public fun burn_body(arg0: &mut Lane, arg1: PolarisBody, arg2: &0x2::tx_context::TxContext) {
+        assert!(arg1.lane == 0x2::object::id<Lane>(arg0), 9);
+        let PolarisBody {
+            id                : v0,
+            name              : _,
+            description       : _,
+            image_url         : _,
+            url               : _,
+            lane              : _,
+            asset_id          : v6,
+            polaris_record    : v7,
+            polaris_key       : _,
+            home_lane         : v9,
+            home_collection   : v10,
+            home_token_id     : _,
+            lock_ref          : _,
+            collection_name   : _,
+            collection_symbol : _,
+            asset             : _,
+            record            : _,
+            owner_key_hash    : _,
+            home_lock         : _,
+        } = arg1;
+        let v19 = v0;
+        0x2::object::delete(v19);
+        let v20 = BodyKey{asset_id: v6};
+        0x2::dynamic_field::remove<BodyKey, BodyRecord>(&mut arg0.id, v20);
+        let v21 = OriginKey{
+            home_lane       : v9,
+            home_collection : v10,
+        };
+        let v22 = 0x2::dynamic_field::borrow_mut<OriginKey, OriginGroup>(&mut arg0.id, v21);
+        v22.count = v22.count - 1;
+        let v23 = BodyBookKey{dummy_field: false};
+        let v24 = 0x2::dynamic_field::borrow_mut<BodyBookKey, BodyBook>(&mut arg0.id, v23);
+        v24.burned = v24.burned + 1;
+        let v25 = BodyBurned{
+            asset_id       : v6,
+            body           : 0x2::object::uid_to_inner(&v19),
+            holder         : 0x2::tx_context::sender(arg2),
+            polaris_record : v7,
+        };
+        0x2::event::emit<BodyBurned>(v25);
+        let v26 = Tme{statement: tme(b"burn", 1, &arg0.name)};
+        0x2::event::emit<Tme>(v26);
+    }
+
+    public fun carry_value(arg0: &mut Lane, arg1: &Seal, arg2: vector<u8>, arg3: 0x1::string::String, arg4: 0x1::string::String, arg5: u128, arg6: vector<u8>, arg7: &0x2::clock::Clock, arg8: &0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg8) == arg0.attestor, 4);
+        let v0 = origin_of_seal(arg0, arg1);
+        let v1 = if (nz32(&arg2)) {
+            if (arg5 > 0) {
+                if (nz32(&arg6)) {
+                    if (0x1::string::length(&arg4) > 0) {
+                        0x1::string::length(&arg4) <= 64
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v1, 5);
+        assert!(lane_name_ok(&arg3), 12);
+        let v2 = SaleKey{
+            original : v0,
+            lane     : arg3,
+            sale_tx  : arg6,
+        };
+        assert!(!0x2::dynamic_field::exists<SaleKey>(&arg0.id, v2), 8);
+        0x2::dynamic_field::add<SaleKey, bool>(&mut arg0.id, v2, true);
+        let v3 = ValueKey{original: v0};
+        if (!0x2::dynamic_field::exists<ValueKey>(&arg0.id, v3)) {
+            let v4 = ValueRecord{
+                sales       : 0,
+                at_ms       : 0,
+                last_amount : 0,
+                root        : zero32(),
+                last_lane   : txt(b""),
+                last_unit   : txt(b""),
+            };
+            0x2::dynamic_field::add<ValueKey, ValueRecord>(&mut arg0.id, v3, v4);
+        };
+        let v5 = 0x2::dynamic_field::borrow_mut<ValueKey, ValueRecord>(&mut arg0.id, v3);
+        v5.sales = v5.sales + 1;
+        v5.at_ms = 0x2::clock::timestamp_ms(arg7);
+        v5.last_amount = arg5;
+        v5.last_lane = arg3;
+        v5.last_unit = arg4;
+        v5.root = value_root(&v5.root, &arg3, &arg4, arg5, &arg6);
+        let v6 = 0x2::object::id<Seal>(arg1);
+        let v7 = ValueCarried{
+            lock_ref       : 0x2::object::id_to_bytes(&v6),
+            original       : v0,
+            polaris_record : arg2,
+            sales          : v5.sales,
+            lane           : arg3,
+            unit           : arg4,
+            amount         : arg5,
+            sale_tx        : arg6,
+            root           : v5.root,
+        };
+        0x2::event::emit<ValueCarried>(v7);
+        let v8 = Tme{statement: tme(b"value", 1, &arg0.name)};
+        0x2::event::emit<Tme>(v8);
+    }
+
+    fun close_ring(arg0: &mut BreakerState, arg1: u64) {
+        let v0 = if (arg1 > 604800000) {
+            arg1 - 604800000
+        } else {
+            0
+        };
+        let v1 = vector[];
+        let v2 = vector[];
+        let v3 = 0;
+        while (v3 < 0x1::vector::length<u64>(&arg0.starts)) {
+            let v4 = *0x1::vector::borrow<u64>(&arg0.starts, v3);
+            let v5 = *0x1::vector::borrow<u64>(&arg0.ends, v3);
+            let v6 = v5;
+            if (v5 > arg1) {
+                v6 = arg1;
+            };
+            if (v6 > v4 && v6 > v0) {
+                0x1::vector::push_back<u64>(&mut v1, v4);
+                0x1::vector::push_back<u64>(&mut v2, v6);
+            };
+            v3 = v3 + 1;
+        };
+        arg0.starts = v1;
+        arg0.ends = v2;
+    }
+
+    public fun create_lane(arg0: LaneCap, arg1: 0x1::string::String, arg2: address, arg3: vector<u8>, arg4: vector<0x1::ascii::String>, arg5: vector<0x1::ascii::String>, arg6: &mut 0x2::tx_context::TxContext) {
+        assert!(0x1::vector::length<u8>(&arg3) == 32 && arg3 != x"0000000000000000000000000000000000000000000000000000000000000000", 11);
+        assert!(lane_name_ok(&arg1), 12);
+        let LaneCap { id: v0 } = arg0;
+        0x2::object::delete(v0);
+        0x2::transfer::share_object<Lane>(new_lane(arg1, arg2, arg3, arg4, arg5, arg6));
+    }
+
+    public fun create_tvl<T0>(arg0: &Lane, arg1: &mut 0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg1) == arg0.attestor, 4);
+        let v0 = 0x1::type_name::into_string(0x1::type_name::with_original_ids<T0>());
+        assert!(0x1::vector::contains<0x1::ascii::String>(&arg0.allowed_stables, &v0), 10);
+        let v1 = Tvl<T0>{
+            id        : 0x2::object::new(arg1),
+            lane      : 0x2::object::id<Lane>(arg0),
+            lane_name : arg0.name,
+            locked    : 0x2::balance::zero<T0>(),
+        };
+        0x2::transfer::share_object<Tvl<T0>>(v1);
+    }
+
+    fun dec(arg0: u64) : vector<u8> {
+        if (arg0 == 0) {
+            return b"0"
+        };
+        let v0 = 0x1::vector::empty<u8>();
+        while (arg0 > 0) {
+            0x1::vector::push_back<u8>(&mut v0, ((48 + arg0 % 10) as u8));
+            arg0 = arg0 / 10;
+        };
+        0x1::vector::reverse<u8>(&mut v0);
+        v0
+    }
+
+    fun framework_address(arg0: u8) : 0x1::ascii::String {
+        let v0 = 0x1::vector::empty<u8>();
+        let v1 = 0;
+        while (v1 < 63) {
+            0x1::vector::push_back<u8>(&mut v0, 48);
+            v1 = v1 + 1;
+        };
+        0x1::vector::push_back<u8>(&mut v0, 48 + arg0);
+        0x1::ascii::string(v0)
+    }
+
+    public fun has_body(arg0: &Lane, arg1: vector<u8>) : bool {
+        let v0 = BodyKey{asset_id: arg1};
+        0x2::dynamic_field::exists<BodyKey>(&arg0.id, v0)
+    }
+
+    public fun has_view(arg0: &Lane, arg1: vector<u8>) : bool {
+        let v0 = ViewKey{asset_id: arg1};
+        0x2::dynamic_field::exists_<ViewKey>(&arg0.id, v0)
+    }
+
+    fun hex(arg0: &vector<u8>) : 0x1::string::String {
+        let v0 = b"0123456789abcdef";
+        let v1 = 0x1::vector::empty<u8>();
+        let v2 = 0;
+        while (v2 < 0x1::vector::length<u8>(arg0)) {
+            let v3 = *0x1::vector::borrow<u8>(arg0, v2);
+            0x1::vector::push_back<u8>(&mut v1, *0x1::vector::borrow<u8>(&v0, ((v3 >> 4) as u64)));
+            0x1::vector::push_back<u8>(&mut v1, *0x1::vector::borrow<u8>(&v0, ((v3 & 15) as u64)));
+            v2 = v2 + 1;
+        };
+        0x1::string::utf8(v1)
+    }
+
+    fun init(arg0: &mut 0x2::tx_context::TxContext) {
+        let v0 = LaneCap{id: 0x2::object::new(arg0)};
+        0x2::transfer::transfer<LaneCap>(v0, 0x2::tx_context::sender(arg0));
+    }
+
+    public fun is_sealed(arg0: &Seal) : bool {
+        !arg0.released
+    }
+
+    public fun issue_body_of(arg0: &mut Lane, arg1: vector<u8>, arg2: address, arg3: vector<u8>, arg4: vector<u8>, arg5: 0x1::string::String, arg6: 0x1::string::String, arg7: 0x1::string::String, arg8: 0x1::string::String, arg9: 0x1::string::String, arg10: vector<u8>, arg11: 0x1::string::String, arg12: 0x1::string::String, arg13: &mut 0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg13) == arg0.attestor, 4);
+        let v0 = BodyBookKey{dummy_field: false};
+        assert!(0x2::dynamic_field::exists<BodyBookKey>(&arg0.id, v0), 19);
+        assert!(lane_name_ok(&arg7), 12);
+        let v1 = if (0x1::string::length(&arg8) <= 128) {
+            if (0x1::string::length(&arg9) <= 128) {
+                0x1::vector::length<u8>(&arg10) == 32
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v1, 5);
+        let v2 = if (nz32(&arg1)) {
+            if (arg2 != @0x0) {
+                if (nz32(&arg3)) {
+                    nz32(&arg4)
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v2, 5);
+        let v3 = BodyKey{asset_id: arg1};
+        assert!(!0x2::dynamic_field::exists<BodyKey>(&arg0.id, v3), 18);
+        let v4 = OriginKey{
+            home_lane       : arg7,
+            home_collection : arg8,
+        };
+        if (!0x2::dynamic_field::exists<OriginKey>(&arg0.id, v4)) {
+            let v5 = if (0x1::string::length(&arg11) == 0) {
+                txt(b"Polaris Asset")
+            } else {
+                arg11
+            };
+            let v6 = if (0x1::string::length(&arg12) == 0) {
+                txt(b"PLSA")
+            } else {
+                arg12
+            };
+            let v7 = OriginGroup{
+                name   : v5,
+                symbol : v6,
+                count  : 0,
+            };
+            0x2::dynamic_field::add<OriginKey, OriginGroup>(&mut arg0.id, v4, v7);
+            let v8 = BodyGroupOpened{
+                home_lane       : arg7,
+                home_collection : arg8,
+                name            : v5,
+                symbol          : v6,
+            };
+            0x2::event::emit<BodyGroupOpened>(v8);
+        };
+        let v9 = 0x2::dynamic_field::borrow_mut<OriginKey, OriginGroup>(&mut arg0.id, v4);
+        v9.count = v9.count + 1;
+        let v10 = v9.symbol;
+        let v11 = BodyBookKey{dummy_field: false};
+        let v12 = 0x2::dynamic_field::borrow_mut<BodyBookKey, BodyBook>(&mut arg0.id, v11);
+        v12.issued = v12.issued + 1;
+        let v13 = b"Polaris asset body on ";
+        0x1::vector::append<u8>(&mut v13, *0x1::string::as_bytes(&arg0.name));
+        let v14 = PolarisBody{
+            id                : 0x2::object::new(arg13),
+            name              : arg5,
+            description       : 0x1::string::utf8(v13),
+            image_url         : arg6,
+            url               : v12.project_url,
+            lane              : 0x2::object::id<Lane>(arg0),
+            asset_id          : arg1,
+            polaris_record    : arg3,
+            polaris_key       : arg4,
+            home_lane         : arg7,
+            home_collection   : arg8,
+            home_token_id     : arg9,
+            lock_ref          : arg10,
+            collection_name   : v9.name,
+            collection_symbol : v10,
+            asset             : hex(&arg1),
+            record            : hex(&arg3),
+            owner_key_hash    : hex(&arg4),
+            home_lock         : hex(&arg10),
+        };
+        let v15 = 0x2::object::id<PolarisBody>(&v14);
+        let v16 = BodyKey{asset_id: arg1};
+        let v17 = BodyRecord{
+            body           : v15,
+            polaris_record : arg3,
+            polaris_key    : arg4,
+            holder         : arg2,
+        };
+        0x2::dynamic_field::add<BodyKey, BodyRecord>(&mut arg0.id, v16, v17);
+        let v18 = BodyIssued{
+            asset_id       : arg1,
+            body           : v15,
+            to             : arg2,
+            polaris_record : arg3,
+            polaris_key    : arg4,
+        };
+        0x2::event::emit<BodyIssued>(v18);
+        let v19 = BodyOrigin{
+            asset_id        : arg1,
+            body            : v15,
+            lock_ref        : arg10,
+            home_lane       : arg7,
+            home_collection : arg8,
+            home_token_id   : arg9,
+        };
+        0x2::event::emit<BodyOrigin>(v19);
+        let v20 = Tme{statement: tme(b"issue", 1, &arg0.name)};
+        0x2::event::emit<Tme>(v20);
+        0x2::transfer::public_transfer<PolarisBody>(v14, arg2);
+    }
+
+    fun lane_name_ok(arg0: &0x1::string::String) : bool {
+        let v0 = 0x1::string::as_bytes(arg0);
+        let v1 = 0x1::vector::length<u8>(v0);
+        if (v1 == 0 || v1 > 32) {
+            return false
+        };
+        let v2 = 0;
+        while (v2 < v1) {
+            let v3 = *0x1::vector::borrow<u8>(v0, v2);
+            let v4 = if (v3 >= 97 && v3 <= 122) {
+                true
+            } else if (v3 >= 48 && v3 <= 57) {
+                true
+            } else {
+                v3 == 95
+            };
+            if (!v4) {
+                return false
+            };
+            v2 = v2 + 1;
+        };
+        true
+    }
+
+    fun new_lane(arg0: 0x1::string::String, arg1: address, arg2: vector<u8>, arg3: vector<0x1::ascii::String>, arg4: vector<0x1::ascii::String>, arg5: &mut 0x2::tx_context::TxContext) : Lane {
+        Lane{
+            id              : 0x2::object::new(arg5),
+            name            : arg0,
+            attestor        : arg1,
+            seal_count      : 0,
+            used_digests    : 0x2::table::new<vector<u8>, bool>(arg5),
+            chain_id        : arg2,
+            allowed_types   : arg3,
+            allowed_stables : arg4,
+        }
+    }
+
+    fun nz32(arg0: &vector<u8>) : bool {
+        0x1::vector::length<u8>(arg0) == 32 && *arg0 != zero32()
+    }
+
+    public fun open_bodies(arg0: &mut Lane, arg1: &mut 0x2::display_registry::DisplayRegistry, arg2: 0x1::string::String, arg3: &mut 0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg3) == arg0.attestor, 4);
+        let v0 = BodyBookKey{dummy_field: false};
+        assert!(!0x2::dynamic_field::exists<BodyBookKey>(&arg0.id, v0), 20);
+        assert!(0x1::string::length(&arg2) <= 256, 5);
+        let (v1, v2) = 0x2::display_registry::new<PolarisBody>(arg1, 0x1::internal::permit<PolarisBody>(), arg3);
+        let v3 = v2;
+        let v4 = v1;
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"name"), txt(b"{name}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"description"), txt(b"{description}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"image_url"), txt(b"{image_url}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"link"), txt(b"{url}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"project_url"), arg2);
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"creator"), txt(b"Polaris"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"collection"), txt(b"{collection_name}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"symbol"), txt(b"{collection_symbol}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"home_chain"), txt(b"{home_lane}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"home_collection"), txt(b"{home_collection}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"home_token_id"), txt(b"{home_token_id}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"home_lock"), txt(b"{home_lock}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"polaris_record"), txt(b"{record}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"owner_key_hash"), txt(b"{owner_key_hash}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"asset_id"), txt(b"{asset}"));
+        0x2::display_registry::set<PolarisBody>(&mut v4, &v3, txt(b"statement"), tme(b"body", 1, &arg0.name));
+        let v5 = 0x2::object::id<0x2::display_registry::Display<PolarisBody>>(&v4);
+        0x2::display_registry::share<PolarisBody>(v4);
+        let v6 = BodyDisplayCapKey{dummy_field: false};
+        0x2::dynamic_object_field::add<BodyDisplayCapKey, 0x2::display_registry::DisplayCap<PolarisBody>>(&mut arg0.id, v6, v3);
+        let v7 = BodyBookKey{dummy_field: false};
+        let v8 = BodyBook{
+            issued      : 0,
+            burned      : 0,
+            project_url : arg2,
+            display     : v5,
+        };
+        0x2::dynamic_field::add<BodyBookKey, BodyBook>(&mut arg0.id, v7, v8);
+        let v9 = BodiesOpened{
+            lane        : 0x2::object::id<Lane>(arg0),
+            display     : v5,
+            project_url : arg2,
+        };
+        0x2::event::emit<BodiesOpened>(v9);
+    }
+
+    public fun open_view(arg0: &mut Lane, arg1: vector<u8>, arg2: 0x1::string::String, arg3: vector<u8>, arg4: vector<u8>, arg5: vector<u8>, arg6: vector<u8>, arg7: address, arg8: &0x2::clock::Clock, arg9: &mut 0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg9) == arg0.attestor, 4);
+        let v0 = if (0x1::vector::length<u8>(&arg1) == 32) {
+            if (0x1::vector::length<u8>(&arg5) == 32) {
+                if (0x1::vector::length<u8>(&arg6) == 32) {
+                    0x1::vector::length<u8>(&arg3) == 32
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v0, 5);
+        assert!(lane_name_ok(&arg2), 12);
+        let v1 = ViewKey{asset_id: arg1};
+        assert!(!0x2::dynamic_field::exists_<ViewKey>(&arg0.id, v1), 17);
+        let v2 = View{
+            id              : 0x2::object::new(arg9),
+            lane            : 0x2::object::id<Lane>(arg0),
+            asset_id        : arg1,
+            home_lane       : arg2,
+            home_ref_digest : arg3,
+            lock_ref        : arg4,
+            polaris_record  : arg5,
+            polaris_key     : arg6,
+            holder          : arg7,
+            opened_at_ms    : 0x2::clock::timestamp_ms(arg8),
+        };
+        let v3 = ViewKey{asset_id: arg1};
+        0x2::dynamic_field::add<ViewKey, 0x2::object::ID>(&mut arg0.id, v3, 0x2::object::id<View>(&v2));
+        let v4 = ViewOpened{
+            view            : 0x2::object::id<View>(&v2),
+            asset_id        : arg1,
+            home_lane       : arg2,
+            home_ref_digest : arg3,
+            lock_ref        : arg4,
+            polaris_record  : arg5,
+            polaris_key     : arg6,
+            holder          : arg7,
+        };
+        0x2::event::emit<ViewOpened>(v4);
+        let v5 = Tme{statement: tme(b"view", 1, &arg0.name)};
+        0x2::event::emit<Tme>(v5);
+        0x2::transfer::share_object<View>(v2);
+    }
+
+    public fun origin_group(arg0: &Lane, arg1: 0x1::string::String, arg2: 0x1::string::String) : (bool, 0x1::string::String, 0x1::string::String, u64) {
+        let v0 = OriginKey{
+            home_lane       : arg1,
+            home_collection : arg2,
+        };
+        if (!0x2::dynamic_field::exists<OriginKey>(&arg0.id, v0)) {
+            return (false, txt(b""), txt(b""), 0)
+        };
+        let v1 = 0x2::dynamic_field::borrow<OriginKey, OriginGroup>(&arg0.id, v0);
+        (true, v1.name, v1.symbol, v1.count)
+    }
+
+    fun origin_of_seal(arg0: &mut Lane, arg1: &Seal) : 0x2::object::ID {
+        assert!(arg1.lane == 0x2::object::id<Lane>(arg0), 9);
+        let v0 = SealOriginalKey{seal: 0x2::object::id<Seal>(arg1)};
+        if (0x2::dynamic_field::exists<SealOriginalKey>(&arg0.id, v0)) {
+            return *0x2::dynamic_field::borrow<SealOriginalKey, 0x2::object::ID>(&arg0.id, v0)
+        };
+        let v1 = ORIGINAL{dummy_field: false};
+        let v2 = 0x2::dynamic_object_field::id<ORIGINAL>(&arg1.id, v1);
+        assert!(0x1::option::is_some<0x2::object::ID>(&v2), 2);
+        let v3 = 0x1::option::destroy_some<0x2::object::ID>(v2);
+        0x2::dynamic_field::add<SealOriginalKey, 0x2::object::ID>(&mut arg0.id, v0, v3);
+        v3
+    }
+
+    public fun original_of(arg0: &Lane, arg1: &Seal) : 0x1::option::Option<0x2::object::ID> {
+        let v0 = SealOriginalKey{seal: 0x2::object::id<Seal>(arg1)};
+        if (0x2::dynamic_field::exists<SealOriginalKey>(&arg0.id, v0)) {
+            return 0x1::option::some<0x2::object::ID>(*0x2::dynamic_field::borrow<SealOriginalKey, 0x2::object::ID>(&arg0.id, v0))
+        };
+        let v1 = ORIGINAL{dummy_field: false};
+        0x2::dynamic_object_field::id<ORIGINAL>(&arg1.id, v1)
+    }
+
+    public fun pay_fee<T0>(arg0: &mut Tvl<T0>, arg1: 0x2::coin::Coin<T0>, arg2: u64, arg3: 0x1::ascii::String, arg4: &mut 0x2::tx_context::TxContext) {
+        let v0 = (((arg2 as u128) * (5 as u128) / 1000) as u64);
+        assert!(v0 > 0 && 0x2::coin::value<T0>(&arg1) == v0, 6);
+        0x2::balance::join<T0>(&mut arg0.locked, 0x2::coin::into_balance<T0>(arg1));
+        let v1 = FeeLocked{
+            tvl         : 0x2::object::id<Tvl<T0>>(arg0),
+            lane        : arg0.lane,
+            coin_type   : 0x1::type_name::into_string(0x1::type_name::with_original_ids<T0>()),
+            from        : 0x2::tx_context::sender(arg4),
+            amount      : v0,
+            asset       : arg3,
+            trade_value : arg2,
+        };
+        0x2::event::emit<FeeLocked>(v1);
+        let v2 = Tme{statement: tme(b"fee_units", v0, &arg0.lane_name)};
+        0x2::event::emit<Tme>(v2);
+    }
+
+    public fun rebind(arg0: &mut Lane, arg1: &mut Seal, arg2: vector<u8>, arg3: vector<u8>, arg4: vector<u8>, arg5: vector<u8>) {
+        assert!(!arg1.released, 2);
+        assert!(arg1.lane == 0x2::object::id<Lane>(arg0), 9);
+        assert!(0x1::vector::length<u8>(&arg2) == 32 && 0x1::vector::length<u8>(&arg3) == 32, 5);
+        assert!(!0x2::table::contains<vector<u8>, bool>(&arg0.used_digests, arg3), 8);
+        let v0 = 0x2::object::id<Seal>(arg1);
+        let v1 = rebind_message(&arg0.chain_id, 0x2::object::id_to_bytes(&v0), arg1.generation, arg3, arg2);
+        assert!(verify_lamport(&arg1.release_key_digest, &v1, &arg4, &arg5), 7);
+        0x2::table::add<vector<u8>, bool>(&mut arg0.used_digests, arg3, true);
+        arg1.polaris_key = arg2;
+        arg1.release_key_digest = arg3;
+        arg1.generation = arg1.generation + 1;
+        let v2 = Rebound{
+            seal                   : 0x2::object::id<Seal>(arg1),
+            new_polaris_key        : arg2,
+            new_release_key_digest : arg3,
+            generation             : arg1.generation,
+        };
+        0x2::event::emit<Rebound>(v2);
+        let v3 = Tme{statement: tme(b"rebind", 1, &arg0.name)};
+        0x2::event::emit<Tme>(v3);
+    }
+
+    fun rebind_message(arg0: &vector<u8>, arg1: vector<u8>, arg2: u64, arg3: vector<u8>, arg4: vector<u8>) : vector<u8> {
+        let v0 = b"POLARIS_LANE_REBIND_V2|";
+        0x1::vector::append<u8>(&mut v0, *arg0);
+        0x1::vector::append<u8>(&mut v0, 0x2::address::to_bytes(@0x0));
+        0x1::vector::append<u8>(&mut v0, arg1);
+        0x1::vector::append<u8>(&mut v0, u64_be(arg2));
+        0x1::vector::append<u8>(&mut v0, arg3);
+        0x1::vector::append<u8>(&mut v0, arg4);
+        0x1::hash::sha2_256(v0)
+    }
+
+    public fun register_asset(arg0: &Lane, arg1: address, arg2: vector<u8>, arg3: vector<u8>, arg4: vector<u8>, arg5: &0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg5) == arg0.attestor, 4);
+        let v0 = AssetRegistered{
+            token             : arg1,
+            asset_id          : arg2,
+            canonical_polaris : arg3,
+            polaris_record    : arg4,
+        };
+        0x2::event::emit<AssetRegistered>(v0);
+    }
+
+    public fun release<T0: store + key>(arg0: &Lane, arg1: &mut Seal, arg2: address, arg3: vector<u8>, arg4: vector<u8>, arg5: &mut 0x2::tx_context::TxContext) {
+        assert!(!arg1.released, 2);
+        assert!(arg1.lane == 0x2::object::id<Lane>(arg0), 9);
+        let v0 = 0x2::object::id<Seal>(arg1);
+        let v1 = release_message(&arg0.chain_id, 0x2::object::id_to_bytes(&v0), arg1.generation, arg2);
+        assert!(verify_lamport(&arg1.release_key_digest, &v1, &arg3, &arg4), 7);
+        arg1.released = true;
+        let v2 = ORIGINAL{dummy_field: false};
+        0x2::transfer::public_transfer<T0>(0x2::dynamic_object_field::remove<ORIGINAL, T0>(&mut arg1.id, v2), arg2);
+        let v3 = Released{
+            seal        : 0x2::object::id<Seal>(arg1),
+            to          : arg2,
+            polaris_key : arg1.polaris_key,
+        };
+        0x2::event::emit<Released>(v3);
+        let v4 = Tme{statement: tme(b"release", 1, &arg0.name)};
+        0x2::event::emit<Tme>(v4);
+    }
+
+    fun release_message(arg0: &vector<u8>, arg1: vector<u8>, arg2: u64, arg3: address) : vector<u8> {
+        let v0 = b"POLARIS_LANE_RELEASE_V2|";
+        0x1::vector::append<u8>(&mut v0, *arg0);
+        0x1::vector::append<u8>(&mut v0, 0x2::address::to_bytes(@0x0));
+        0x1::vector::append<u8>(&mut v0, arg1);
+        0x1::vector::append<u8>(&mut v0, u64_be(arg2));
+        0x1::vector::append<u8>(&mut v0, 0x2::address::to_bytes(arg3));
+        0x1::hash::sha2_256(v0)
+    }
+
+    public fun sale_carried(arg0: &Lane, arg1: 0x2::object::ID, arg2: 0x1::string::String, arg3: vector<u8>) : bool {
+        let v0 = SaleKey{
+            original : arg1,
+            lane     : arg2,
+            sale_tx  : arg3,
+        };
+        0x2::dynamic_field::exists<SaleKey>(&arg0.id, v0)
+    }
+
+    public fun seal<T0: store + key>(arg0: &mut Lane, arg1: T0, arg2: vector<u8>, arg3: vector<u8>, arg4: vector<u8>, arg5: &mut 0x2::tx_context::TxContext) {
+        assert!(!breaker_tripped_at(arg0, 0x2::tx_context::epoch_timestamp_ms(arg5)), 13);
+        seal_inner<T0>(arg0, arg1, arg2, arg3, arg4, arg5);
+    }
+
+    fun seal_inner<T0: store + key>(arg0: &mut Lane, arg1: T0, arg2: vector<u8>, arg3: vector<u8>, arg4: vector<u8>, arg5: &mut 0x2::tx_context::TxContext) {
+        let v0 = if (0x1::vector::length<u8>(&arg2) == 32) {
+            if (0x1::vector::length<u8>(&arg3) == 32) {
+                0x1::vector::length<u8>(&arg4) == 32
+            } else {
+                false
+            }
+        } else {
+            false
+        };
+        assert!(v0, 5);
+        assert!(sealable_type<T0>(), 10);
+        assert!(!0x2::table::contains<vector<u8>, bool>(&arg0.used_digests, arg4), 8);
+        0x2::table::add<vector<u8>, bool>(&mut arg0.used_digests, arg4, true);
+        let v1 = Seal{
+            id                 : 0x2::object::new(arg5),
+            lane               : 0x2::object::id<Lane>(arg0),
+            depositor          : 0x2::tx_context::sender(arg5),
+            polaris_key        : arg2,
+            asset_id           : arg3,
+            release_key_digest : arg4,
+            generation         : 0,
+            released           : false,
+        };
+        let v2 = ORIGINAL{dummy_field: false};
+        0x2::dynamic_object_field::add<ORIGINAL, T0>(&mut v1.id, v2, arg1);
+        arg0.seal_count = arg0.seal_count + 1;
+        let v3 = Sealed{
+            seal               : 0x2::object::id<Seal>(&v1),
+            depositor          : v1.depositor,
+            polaris_key        : v1.polaris_key,
+            asset_id           : v1.asset_id,
+            release_key_digest : v1.release_key_digest,
+        };
+        0x2::event::emit<Sealed>(v3);
+        let v4 = Tme{statement: tme(b"lock", 1, &arg0.name)};
+        0x2::event::emit<Tme>(v4);
+        0x2::transfer::share_object<Seal>(v1);
+    }
+
+    public fun seal_v2<T0: store + key>(arg0: &mut Lane, arg1: T0, arg2: vector<u8>, arg3: vector<u8>, arg4: vector<u8>, arg5: &0x2::clock::Clock, arg6: &mut 0x2::tx_context::TxContext) {
+        assert!(!breaker_tripped_at(arg0, 0x2::clock::timestamp_ms(arg5)), 13);
+        seal_inner<T0>(arg0, arg1, arg2, arg3, arg4, arg6);
+    }
+
+    fun sealable_type<T0>() : bool {
+        let v0 = 0x1::type_name::with_original_ids<T0>();
+        if (0x1::type_name::is_primitive(&v0)) {
+            return false
+        };
+        if (v0 == 0x1::type_name::with_original_ids<PolarisBody>()) {
+            return false
+        };
+        let v1 = 0x1::type_name::address_string(&v0);
+        if (v1 != framework_address(1)) {
+            if (v1 != framework_address(2)) {
+                v1 != framework_address(3)
+            } else {
+                false
+            }
+        } else {
+            false
+        }
+    }
+
+    public fun set_body_display(arg0: &Lane, arg1: &mut 0x2::display_registry::Display<PolarisBody>, arg2: 0x1::string::String, arg3: 0x1::string::String, arg4: &0x2::tx_context::TxContext) {
+        assert!(0x2::tx_context::sender(arg4) == arg0.attestor, 4);
+        let v0 = BodyBookKey{dummy_field: false};
+        assert!(0x2::dynamic_field::exists<BodyBookKey>(&arg0.id, v0), 19);
+        let v1 = BodyDisplayCapKey{dummy_field: false};
+        0x2::display_registry::set<PolarisBody>(arg1, 0x2::dynamic_object_field::borrow<BodyDisplayCapKey, 0x2::display_registry::DisplayCap<PolarisBody>>(&arg0.id, v1), arg2, arg3);
+    }
+
+    public(friend) fun set_pending_attestor(arg0: &mut Lane, arg1: address, arg2: u64) {
+        let v0 = 0x2::object::id<Lane>(arg0);
+        let v1 = breaker_mut(arg0);
+        v1.has_pending = true;
+        v1.pending_attestor = arg1;
+        v1.pending_at_ms = arg2 + 604800000;
+        let v2 = AttestorProposed{
+            lane            : v0,
+            attestor        : arg1,
+            effective_at_ms : v1.pending_at_ms,
+        };
+        0x2::event::emit<AttestorProposed>(v2);
+    }
+
+    fun slice(arg0: &vector<u8>, arg1: u64, arg2: u64) : vector<u8> {
+        let v0 = 0x1::vector::empty<u8>();
+        while (arg1 < arg2) {
+            0x1::vector::push_back<u8>(&mut v0, *0x1::vector::borrow<u8>(arg0, arg1));
+            arg1 = arg1 + 1;
+        };
+        v0
+    }
+
+    public fun tme(arg0: vector<u8>, arg1: u64, arg2: &0x1::string::String) : 0x1::string::String {
+        let v0 = b"TME = + channel:";
+        0x1::vector::append<u8>(&mut v0, arg0);
+        0x1::vector::append<u8>(&mut v0, b" delta:");
+        0x1::vector::append<u8>(&mut v0, dec(arg1));
+        0x1::vector::append<u8>(&mut v0, b" scope:");
+        0x1::vector::append<u8>(&mut v0, *0x1::string::as_bytes(arg2));
+        0x1::vector::append<u8>(&mut v0, b" anchor:");
+        0x1::vector::append<u8>(&mut v0, b"px000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000");
+        0x1::string::utf8(v0)
+    }
+
+    public fun tvl_amount<T0>(arg0: &Tvl<T0>) : u64 {
+        0x2::balance::value<T0>(&arg0.locked)
+    }
+
+    fun txt(arg0: vector<u8>) : 0x1::string::String {
+        0x1::string::utf8(arg0)
+    }
+
+    fun u64_be(arg0: u64) : vector<u8> {
+        let v0 = 0x1::vector::empty<u8>();
+        let v1 = 0;
+        while (v1 < 8) {
+            0x1::vector::push_back<u8>(&mut v0, ((arg0 >> ((56 - 8 * v1) as u8) & 255) as u8));
+            v1 = v1 + 1;
+        };
+        v0
+    }
+
+    public fun value_of(arg0: &Lane, arg1: 0x2::object::ID) : (u64, u64, u128, vector<u8>, 0x1::string::String, 0x1::string::String) {
+        let v0 = ValueKey{original: arg1};
+        if (!0x2::dynamic_field::exists<ValueKey>(&arg0.id, v0)) {
+            return (0, 0, 0, zero32(), txt(b""), txt(b""))
+        };
+        let v1 = 0x2::dynamic_field::borrow<ValueKey, ValueRecord>(&arg0.id, v0);
+        (v1.sales, v1.at_ms, v1.last_amount, v1.root, v1.last_lane, v1.last_unit)
+    }
+
+    public fun value_root(arg0: &vector<u8>, arg1: &0x1::string::String, arg2: &0x1::string::String, arg3: u128, arg4: &vector<u8>) : vector<u8> {
+        let v0 = *arg0;
+        0x1::vector::append<u8>(&mut v0, *0x1::string::as_bytes(arg1));
+        0x1::vector::append<u8>(&mut v0, b"|");
+        0x1::vector::append<u8>(&mut v0, *0x1::string::as_bytes(arg2));
+        0x1::vector::append<u8>(&mut v0, b"|");
+        0x1::vector::append<u8>(&mut v0, 0x1::bcs::to_bytes<u128>(&arg3));
+        0x1::vector::append<u8>(&mut v0, *arg4);
+        0x1::hash::sha2_256(v0)
+    }
+
+    public fun verify_lamport(arg0: &vector<u8>, arg1: &vector<u8>, arg2: &vector<u8>, arg3: &vector<u8>) : bool {
+        let v0 = if (0x1::vector::length<u8>(arg2) != 16384) {
+            true
+        } else if (0x1::vector::length<u8>(arg3) != 8192) {
+            true
+        } else {
+            0x1::vector::length<u8>(arg1) != 32
+        };
+        if (v0) {
+            return false
+        };
+        let v1 = 0x1::hash::sha2_256(*arg2);
+        if (&v1 != arg0) {
+            return false
+        };
+        let v2 = 0;
+        while (v2 < 256) {
+            let v3 = ((*0x1::vector::borrow<u8>(arg1, v2 / 8) >> ((7 - v2 % 8) as u8) & 1) as u64);
+            if (0x1::hash::sha2_256(slice(arg3, v2 * 32, v2 * 32 + 32)) != slice(arg2, (2 * v2 + v3) * 32, (2 * v2 + v3 + 1) * 32)) {
+                return false
+            };
+            v2 = v2 + 1;
+        };
+        true
+    }
+
+    fun zero32() : vector<u8> {
+        let v0 = 0x1::vector::empty<u8>();
+        let v1 = 0;
+        while (v1 < 32) {
+            0x1::vector::push_back<u8>(&mut v0, 0);
+            v1 = v1 + 1;
+        };
+        v0
+    }
+
+    // decompiled from Move bytecode v7
+}
+
