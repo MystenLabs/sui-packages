@@ -12,6 +12,7 @@ env:
   PACKAGE_GRAPHQL_POLLER_PACKAGES_DIR_MAINNET: packages/mainnet
   PACKAGE_GRAPHQL_POLLER_MOVE_DECOMPILER_BIN: third-party/move-decompiler/move-decompiler-linux-x86_64
   ACTION_HELPER_JSON: action_helper.json
+  SKIPPED_MODULES_JSON: skipped_modules.json
   NEW_SUI_PACKAGES_DIR: sui-packages-new/packages/mainnet
   RUST_BACKTRACE: 1
   RUST_LIB_BACKTRACE: 1
@@ -23,6 +24,8 @@ jobs:
       group: sui-packages
       cancel-in-progress: false
     timeout-minutes: 45
+    outputs:
+      skipped_modules: ${{ steps.sui_packages_graphql_poller.outputs.skipped_modules }}
     steps:
       - name: Checkout sui-packages-code
         id: checkout-sui-packages-code
@@ -67,8 +70,10 @@ jobs:
             --move-decompiler-path "${OLDDIR}/inputs/${PACKAGE_GRAPHQL_POLLER_MOVE_DECOMPILER_BIN}" \
             --initial-checkpoint "${MAX_CHECKPOINT_BEFORE}" \
             --packages-dir "${OLDDIR}/outputs/${NEW_SUI_PACKAGES_DIR}" \
-            --max-checkpoint-seen-file "${OLDDIR}/outputs/${ACTION_HELPER_JSON}"
+            --max-checkpoint-seen-file "${OLDDIR}/outputs/${ACTION_HELPER_JSON}" \
+            --skipped-modules-file "${OLDDIR}/outputs/${SKIPPED_MODULES_JSON}"
           cd "$OLDDIR"
+          echo "skipped_modules=$(jq -c . "${OLDDIR}/outputs/${SKIPPED_MODULES_JSON}")" >> $GITHUB_OUTPUT
           MAX_CHECKPOINT_AFTER="$(jq -r .max_checkpoint_seen "${OLDDIR}/outputs/${ACTION_HELPER_JSON}")"
           if [[ "$MAX_CHECKPOINT_BEFORE" == "$MAX_CHECKPOINT_AFTER" ]]; then
             echo "sui_packages_checkout_needed=false" >> $GITHUB_OUTPUT
@@ -125,3 +130,12 @@ jobs:
           PACKAGE_PROCESS_TOKEN: ${{ secrets.PACKAGE_PROCESS_TOKEN }}
           PACKAGE_PROCESS_API: ${{ secrets.PACKAGE_PROCESS_API }}
 
+  # Only starts a large runner if a module needs more memory or time than the poller allows
+  decompile-large-modules:
+    needs: package-graphql-poller
+    if: ${{ needs.package-graphql-poller.outputs.skipped_modules != '[]' }}
+    permissions:
+      contents: write
+    uses: MystenLabs/sui-packages-code/.github/workflows/decompile-large-modules.yml@main
+    with:
+      skipped_modules: ${{ needs.package-graphql-poller.outputs.skipped_modules }}
