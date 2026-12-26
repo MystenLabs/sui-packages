@@ -1,0 +1,456 @@
+module 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::search {
+    struct Trip has copy, drop {
+        buy: u64,
+        cross: u64,
+        cross_a2b: bool,
+        sell: u64,
+    }
+
+    struct Found has copy, drop {
+        trip: Trip,
+        size: u64,
+        gain: u64,
+    }
+
+    struct Plan has copy, drop {
+        trip: Trip,
+        size: u64,
+        out: u64,
+        deep: u64,
+        bought: u64,
+    }
+
+    public fun out(arg0: &Plan) : u64 {
+        arg0.out
+    }
+
+    fun align(arg0: &0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve, arg1: &0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve, arg2: &Plan, arg3: u64, arg4: u64, arg5: u64) : u64 {
+        let v0 = (0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::lot_cost(arg1) as u256);
+        let v1 = (3000000 as u256);
+        let v2 = (arg4 as u256) * 1000000;
+        let v3 = (arg2.size as u256);
+        if (v2 <= v1 || v2 >= v0 + v1) {
+            return arg2.size
+        };
+        let (v4, v5) = if (!0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::is_book(arg0)) {
+            let v6 = (arg3 as u256) * 1000000;
+            (v3 * (v2 - v1) / v6 + 1, v3 * (v0 + v1 - v2) / v6 + 1)
+        } else {
+            if (arg2.bought == 0) {
+                return arg2.size
+            };
+            let v7 = (arg2.bought as u256);
+            let v8 = (0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::lot(arg0) as u256);
+            let v9 = (arg3 as u256) * v8 * 1000000 / v7;
+            if (v9 == v0) {
+                return arg2.size
+            };
+            let (v10, v11) = if (v9 > v0) {
+                ((v2 - v1) / (v9 - v0), (v0 + v1 - v2) / (v9 - v0) + 1)
+            } else {
+                ((v0 + v1 - v2) / (v0 - v9) + 1, (v2 - v1) / (v0 - v9))
+            };
+            (v3 * v8 * v10 / v7, v3 * v8 * v11 / v7)
+        };
+        if (arg5 == 0 || arg5 == 2 && v4 < v5) {
+            if (v4 < v3) {
+                ((v3 - v4) as u64)
+            } else {
+                arg2.size
+            }
+        } else {
+            (0x1::u256::min(v3 + v5, (36028797018963967 as u256)) as u64)
+        }
+    }
+
+    fun best(arg0: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg1: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg2: u64, arg3: u64) : (Trip, u64) {
+        let v0 = vector[];
+        let v1 = vector[];
+        let v2 = vector[];
+        let v3 = vector[];
+        let v4 = 0;
+        while (v4 < arg2) {
+            0x1::vector::push_back<u64>(&mut v3, 0);
+            0x1::vector::push_back<u64>(&mut v2, 255);
+            0x1::vector::push_back<u64>(&mut v1, 0);
+            0x1::vector::push_back<u64>(&mut v0, 255);
+            v4 = v4 + 1;
+        };
+        let v5 = 0x1::vector::length<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg0);
+        v4 = 0;
+        while (v4 < v5) {
+            let v6 = 0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg0, v4);
+            let v7 = 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::a(v6) == 0;
+            let v8 = if (v7) {
+                0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::b(v6)
+            } else {
+                0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::a(v6)
+            };
+            let v9 = (v8 as u64);
+            let v10 = 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::out(v6, v7, arg3);
+            if (v10 > *0x1::vector::borrow<u64>(&v3, v9)) {
+                *0x1::vector::borrow_mut<u64>(&mut v1, v9) = *0x1::vector::borrow<u64>(&v3, v9);
+                *0x1::vector::borrow_mut<u64>(&mut v0, v9) = *0x1::vector::borrow<u64>(&v2, v9);
+                *0x1::vector::borrow_mut<u64>(&mut v3, v9) = v10;
+                *0x1::vector::borrow_mut<u64>(&mut v2, v9) = v4;
+            } else if (v10 > *0x1::vector::borrow<u64>(&v1, v9)) {
+                *0x1::vector::borrow_mut<u64>(&mut v1, v9) = v10;
+                *0x1::vector::borrow_mut<u64>(&mut v0, v9) = v4;
+            };
+            v4 = v4 + 1;
+        };
+        v4 = 0;
+        while (v4 < 0x1::vector::length<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg1)) {
+            let v11 = 0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg1, v4);
+            let v12 = (0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::a(v11) as u64);
+            let v13 = (0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::b(v11) as u64);
+            if (*0x1::vector::borrow<u64>(&v3, v12) > 0) {
+                let v14 = 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::out(v11, true, *0x1::vector::borrow<u64>(&v3, v12));
+                if (v14 > *0x1::vector::borrow<u64>(&v1, v13)) {
+                    *0x1::vector::borrow_mut<u64>(&mut v1, v13) = v14;
+                    *0x1::vector::borrow_mut<u64>(&mut v0, v13) = v4;
+                    *0x1::vector::borrow_mut<u64>(&mut v0, v13) = v12;
+                };
+            };
+            if (*0x1::vector::borrow<u64>(&v3, v13) > 0) {
+                let v15 = 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::out(v11, false, *0x1::vector::borrow<u64>(&v3, v13));
+                if (v15 > *0x1::vector::borrow<u64>(&v1, v12)) {
+                    *0x1::vector::borrow_mut<u64>(&mut v1, v12) = v15;
+                    *0x1::vector::borrow_mut<u64>(&mut v0, v12) = v4;
+                    *0x1::vector::borrow_mut<u64>(&mut v0, v12) = v13;
+                };
+            };
+            v4 = v4 + 1;
+        };
+        let v16 = Trip{
+            buy       : 255,
+            cross     : 255,
+            cross_a2b : false,
+            sell      : 255,
+        };
+        let v17 = 0;
+        let v18 = v17;
+        v4 = 0;
+        while (v4 < v5) {
+            let v19 = 0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg0, v4);
+            let v20 = 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::b(v19) == 0;
+            let v21 = if (v20) {
+                0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::a(v19)
+            } else {
+                0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::b(v19)
+            };
+            let v22 = (v21 as u64);
+            let (v23, v24) = if (*0x1::vector::borrow<u64>(&v2, v22) == v4) {
+                (*0x1::vector::borrow<u64>(&v1, v22), *0x1::vector::borrow<u64>(&v0, v22))
+            } else {
+                (*0x1::vector::borrow<u64>(&v3, v22), *0x1::vector::borrow<u64>(&v2, v22))
+            };
+            let v25 = *0x1::vector::borrow<u64>(&v1, v22) > v23;
+            let v26 = if (v25) {
+                *0x1::vector::borrow<u64>(&v1, v22)
+            } else {
+                v23
+            };
+            if (v26 > 0) {
+                let v27 = 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::out(v19, v20, v26);
+                if (v27 > v17) {
+                    v18 = v27;
+                    let v28 = if (v25) {
+                        let v29 = *0x1::vector::borrow<u64>(&v0, v22);
+                        Trip{buy: *0x1::vector::borrow<u64>(&v2, *0x1::vector::borrow<u64>(&v0, v22)), cross: v29, cross_a2b: (0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::b(0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg1, v29)) as u64) == v22, sell: v4}
+                    } else {
+                        Trip{buy: v24, cross: 255, cross_a2b: false, sell: v4}
+                    };
+                    v16 = v28;
+                };
+            };
+            v4 = v4 + 1;
+        };
+        (v16, v18)
+    }
+
+    public fun bought(arg0: &Plan) : u64 {
+        arg0.bought
+    }
+
+    public fun deep(arg0: &Plan) : u64 {
+        arg0.deep
+    }
+
+    fun gain_of(arg0: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg1: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg2: &Trip, arg3: u64) : u64 {
+        let v0 = 0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg0, arg2.buy);
+        let v1 = 0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg0, arg2.sell);
+        let v2 = if (arg2.cross == 255) {
+            0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::out(v0, 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::a(v0) == 0, arg3)
+        } else {
+            0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::out(0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg1, arg2.cross), arg2.cross_a2b, 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::out(v0, 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::a(v0) == 0, arg3))
+        };
+        let v3 = 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::out(v1, 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::b(v1) == 0, v2);
+        if (v3 > arg3) {
+            v3 - arg3
+        } else {
+            0
+        }
+    }
+
+    fun golden(arg0: u64) : u64 {
+        arg0 / 1000 * 618 + arg0 % 1000 * 618 / 1000
+    }
+
+    public fun leg(arg0: &Plan, arg1: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg2: u64) : (u64, bool) {
+        if (arg2 == 0) {
+            (arg0.trip.buy, 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::a(0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg1, arg0.trip.buy)) == 0)
+        } else if (arg2 == 1 && arg0.trip.cross != 255) {
+            (0x1::vector::length<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg1) + arg0.trip.cross, arg0.trip.cross_a2b)
+        } else {
+            (arg0.trip.sell, 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::b(0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg1, arg0.trip.sell)) == 0)
+        }
+    }
+
+    public fun legs(arg0: &Plan) : u64 {
+        if (arg0.trip.cross == 255) {
+            2
+        } else {
+            3
+        }
+    }
+
+    fun narrow(arg0: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg1: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg2: &Found, arg3: u64, arg4: u64) : u64 {
+        let v0 = 0x1::u64::min(arg4, arg2.size * 2);
+        let v1 = 0x1::u64::max(arg3, 0x1::u64::min(arg2.size, arg4) / 2);
+        let v2 = v0 - golden(v0 - v1);
+        let v3 = v1 + golden(v0 - v1);
+        let v4 = v3;
+        let v5 = v2;
+        let v6 = gain_of(arg0, arg1, &arg2.trip, v3);
+        let v7 = gain_of(arg0, arg1, &arg2.trip, v2);
+        let v8 = 0;
+        while (v8 < 16) {
+            if (v7 >= v6) {
+                let v9 = v4;
+                v4 = v5;
+                v6 = v7;
+                let v10 = v9 - golden(v9 - v1);
+                v5 = v10;
+                v7 = gain_of(arg0, arg1, &arg2.trip, v10);
+            } else {
+                let v11 = v5;
+                v5 = v4;
+                v7 = v6;
+                let v12 = v11 + golden(v0 - v11);
+                v4 = v12;
+                v6 = gain_of(arg0, arg1, &arg2.trip, v12);
+            };
+            v8 = v8 + 1;
+        };
+        let (v13, v14) = if (v7 >= v6) {
+            (v5, v7)
+        } else {
+            (v4, v6)
+        };
+        let v15 = v14;
+        let v16 = v13;
+        let v17 = gain_of(arg0, arg1, &arg2.trip, v0);
+        if (v17 > v14) {
+            v16 = v0;
+            v15 = v17;
+        };
+        if (v15 >= arg2.gain) {
+            v16
+        } else {
+            0x1::u64::min(arg2.size, arg4)
+        }
+    }
+
+    fun note(arg0: &mut vector<Found>, arg1: Trip, arg2: u64, arg3: u64) {
+        let v0 = 0;
+        while (v0 < 0x1::vector::length<Found>(arg0)) {
+            let v1 = 0x1::vector::borrow_mut<Found>(arg0, v0);
+            if (v1.trip == arg1) {
+                if (arg3 > v1.gain) {
+                    v1.gain = arg3;
+                    v1.size = arg2;
+                };
+                return
+            };
+            v0 = v0 + 1;
+        };
+        let v2 = Found{
+            trip : arg1,
+            size : arg2,
+            gain : arg3,
+        };
+        0x1::vector::push_back<Found>(arg0, v2);
+    }
+
+    public fun plan(arg0: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg1: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg2: u64, arg3: u64, arg4: u64, arg5: u64) : Plan {
+        let (v0, v1) = best(arg0, arg1, arg2, arg3);
+        if (v1 <= arg3) {
+            abort told(1, ((((arg3 - v1) as u128) * 1000000 / (arg3 as u128)) as u64))
+        };
+        let v2 = Found{
+            trip : v0,
+            size : arg3,
+            gain : v1 - arg3,
+        };
+        let v3 = 0x1::vector::empty<Found>();
+        0x1::vector::push_back<Found>(&mut v3, v2);
+        let v4 = arg3;
+        while (v4 < arg4) {
+            v4 = 0x1::u64::min(arg4, v4 * 2);
+            let (v5, v6) = best(arg0, arg1, arg2, v4);
+            if (v6 <= v4) {
+                break
+            };
+            let v7 = &mut v3;
+            note(v7, v5, v4, v6 - v4);
+        };
+        let v8 = Plan{
+            trip   : v0,
+            size   : arg3,
+            out    : 0,
+            deep   : 0,
+            bought : 0,
+        };
+        let v9 = 0;
+        let v10 = 0;
+        let v11 = v9;
+        let v12 = v8;
+        let v13 = 0;
+        while (v10 < 0x1::vector::length<Found>(&v3)) {
+            v13 = 0x1::u64::max(v13, 0x1::vector::borrow<Found>(&v3, v10).gain);
+            v10 = v10 + 1;
+        };
+        v10 = 0;
+        if (v13 < arg5 / 2) {
+            abort told(2, v13)
+        };
+        while (v10 < 2 && !0x1::vector::is_empty<Found>(&v3)) {
+            let v14 = &mut v3;
+            let v15 = take_best(v14);
+            if (v15.gain < v13 / 2) {
+                break
+            };
+            let v16 = 0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg0, v15.trip.buy);
+            let v17 = 0x1::u64::min(arg4, 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::reach(v16, 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::a(v16) == 0));
+            v10 = v10 + 1;
+            if (v17 < arg3) {
+                continue
+            };
+            let (v18, v19) = settle(arg0, arg1, v15.trip, narrow(arg0, arg1, &v15, arg3, v17), arg3, v17);
+            if (v19 > v9) {
+                v12 = v18;
+                v11 = v19;
+            };
+        };
+        if (v11 < arg5 || v11 == 0) {
+            abort told(2, v11)
+        };
+        v12
+    }
+
+    fun settle(arg0: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg1: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg2: Trip, arg3: u64, arg4: u64, arg5: u64) : (Plan, u64) {
+        let (v0, v1, v2, v3) = walk(arg0, arg1, arg2, arg3);
+        let v4 = v1;
+        let v5 = v0;
+        let v6 = 0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg0, arg2.buy);
+        let v7 = 0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg0, arg2.sell);
+        let v8 = if (v2 == 0) {
+            true
+        } else if (!0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::is_book(v7)) {
+            true
+        } else {
+            0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::b(v7) != 0
+        };
+        if (v8) {
+            return (v0, v1)
+        };
+        let v9 = 0;
+        while (v9 <= 1) {
+            let v10 = 0;
+            let v11 = v9;
+            let v12 = v3;
+            let v13 = v2;
+            let v14 = v0;
+            while (v10 < 3) {
+                let v15 = align(v6, v7, &v14, v13, v12, v11);
+                let v16 = if (v15 == v14.size) {
+                    true
+                } else if (v15 < arg4) {
+                    true
+                } else {
+                    v15 > arg5
+                };
+                if (v16) {
+                    break
+                };
+                let (v17, v18, v19, v20) = walk(arg0, arg1, arg2, v15);
+                if (v18 > v1) {
+                    v5 = v17;
+                    v4 = v18;
+                };
+                if (v19 == 0) {
+                    break
+                };
+                v14 = v17;
+                v13 = v19;
+                v12 = v20;
+                v11 = 2;
+                v10 = v10 + 1;
+            };
+            v9 = v9 + 1;
+        };
+        (v5, v4)
+    }
+
+    public fun size(arg0: &Plan) : u64 {
+        arg0.size
+    }
+
+    fun sum(arg0: u64, arg1: u64) : u64 {
+        (0x1::u128::min((arg0 as u128) + (arg1 as u128), (36028797018963967 as u128)) as u64)
+    }
+
+    fun take_best(arg0: &mut vector<Found>) : Found {
+        let v0 = 0;
+        let v1 = 1;
+        while (v1 < 0x1::vector::length<Found>(arg0)) {
+            v1 = v1 + 1;
+        };
+        0x1::vector::swap_remove<Found>(arg0, v0)
+    }
+
+    public(friend) fun told(arg0: u64, arg1: u64) : u64 {
+        arg0 | 0x1::u64::min(arg1, 72057594037927935) << 8
+    }
+
+    fun walk(arg0: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg1: &vector<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>, arg2: Trip, arg3: u64) : (Plan, u64, u64, u64) {
+        let v0 = 0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg0, arg2.buy);
+        let v1 = 0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg0, arg2.sell);
+        let (v2, v3, v4) = 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::fill(v0, 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::a(v0) == 0, arg3);
+        let v5 = if (arg2.cross == 255) {
+            v2
+        } else {
+            0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::out(0x1::vector::borrow<0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::Curve>(arg1, arg2.cross), arg2.cross_a2b, v2)
+        };
+        let (v6, v7, v8) = 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::fill(v1, 0xf224956fc7586e13bbf37554083ec63d0cea7f6f9a742cc8705188d4aa95afe3::curve::b(v1) == 0, v5);
+        let v9 = sum(v6, v3);
+        let v10 = sum(v4, v8);
+        let v11 = if (v9 > arg3 + v10) {
+            v9 - arg3 - v10
+        } else {
+            0
+        };
+        let v12 = Plan{
+            trip   : arg2,
+            size   : arg3,
+            out    : v9,
+            deep   : v10,
+            bought : v2,
+        };
+        (v12, v11, v5, v7)
+    }
+
+    // decompiled from Move bytecode v7
+}
+
